@@ -6,7 +6,7 @@ import com.mujian.backend.prop.vo.PublicImageViewVO;
 import java.util.*;
 import org.springframework.stereotype.Service;
 
-/** 仅由已验证资源归属的服务传入商品快照，复用30分钟公开图签名。 */
+/** 仅由已验证资源归属的服务传入商品快照，复用快照版本对应的公开展示地址。 */
 @Service
 public class PlanningImages {
   private final PropMaterialService propMaterialService;
@@ -16,7 +16,7 @@ public class PlanningImages {
     this.propMaterialService = propMaterialService;
   }
 
-  /** 同一响应同路径只签发一次；历史商品下架不改变已获权快照。 */
+  /** 同一响应只组装一次同版本地址；历史商品下架不改变已获权快照。 */
   public Map<String, PublicImageViewVO> sign(List<SnapshotV1> snapshotV1ListSnapshots) {
     Map<String, PublicImageViewVO> publicImageViewVOMapImages = new HashMap<>();
     for (SnapshotV1 snapshotV1 : snapshotV1ListSnapshots)

@@ -146,6 +146,9 @@ public class ApiBoundaryFilter extends OncePerRequestFilter {
       if (route != null
           && Set.of("factoryAttachEvidence", "buyerAttachEvidence", "saveExpense")
               .contains(route.operation().path("operationId").asString())) limit = 64 * 1024;
+      // 使用有界 JSON 中转，避免 multipart 容器把证件原图暂存到磁盘。
+      if (route != null && "relayFactoryWechatMedia".equals(route.operation().path("operationId").asString()))
+        limit = 2_800_000;
       byte[] body = upload ? new byte[0] : r.getInputStream().readNBytes(limit + 1);
       if (route != null && !upload && !route.operation().has("requestBody") && body.length != 0)
         throw ApiFailure.invalid();
@@ -210,7 +213,7 @@ public class ApiBoundaryFilter extends OncePerRequestFilter {
                 || route.operation().path("requestBody").toString().contains("D4_")
                 || route.operation().path("requestBody").toString().contains("D6_")
                 || route.operation().path("requestBody").toString().contains("D5_"))
-            && !route.operation().path("operationId").asString().equals("submitSkuChange")) {
+            && !Set.of("submitSkuChange", "relayFactoryWechatMedia").contains(route.operation().path("operationId").asString())) {
           com.mujian.backend.order.utils.TradingJson tradingJson =
               new com.mujian.backend.order.utils.TradingJson(json);
           JsonNode normalized =

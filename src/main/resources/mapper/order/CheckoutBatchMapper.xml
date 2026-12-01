@@ -387,4 +387,7 @@
     WHERE id=#{id}
       AND version=#{version}
   </update>
+  <select id="selectRuleSnapshotByBatchId" resultType="string">
+    SELECT rule_snapshot_json FROM checkout_batch WHERE id = #{id}
+  </select>
 </mapper>

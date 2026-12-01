@@ -2,8 +2,7 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.mujian.backend.planning.mapper.ChecklistMapper">
 
-  <select id="selectOwnedChecklistById" resultType="com.mujian.backend.planning.domain.RentalChecklistDO" useCache="false" flushCache="true">
-    SELECT
+  <sql id="checklistColumns">
       id,
       owner_user_id,
       checklist_name,
@@ -22,6 +21,11 @@
       version,
       created_at,
       updated_at
+  </sql>
+
+  <select id="selectOwnedChecklistById" resultType="com.mujian.backend.planning.domain.RentalChecklistDO" useCache="false" flushCache="true">
+    SELECT
+      <include refid="checklistColumns"/>
     FROM rental_checklist
     WHERE owner_user_id=#{actor}
       AND id=#{id}
@@ -33,24 +37,7 @@
 
   <select id="selectOwnedChecklistIncludingDeletedById" resultType="com.mujian.backend.planning.domain.RentalChecklistDO" useCache="false" flushCache="true">
     SELECT
-      id,
-      owner_user_id,
-      checklist_name,
-      rental_start_date,
-      rental_end_date,
-      rental_days,
-      checklist_status,
-      active_slot_no,
-      current_owner_guard,
-      current_checkout_batch_id,
-      source_type,
-      source_scheme_id,
-      activated_at,
-      checkout_processing_at,
-      converted_order_at,
-      version,
-      created_at,
-      updated_at
+      <include refid="checklistColumns"/>
     FROM rental_checklist
     WHERE owner_user_id=#{actor}
       AND id=#{id}
@@ -61,24 +48,7 @@
 
   <select id="selectActiveChecklistsByActor" resultType="com.mujian.backend.planning.domain.RentalChecklistDO" useCache="false" flushCache="true">
     SELECT
-      id,
-      owner_user_id,
-      checklist_name,
-      rental_start_date,
-      rental_end_date,
-      rental_days,
-      checklist_status,
-      active_slot_no,
-      current_owner_guard,
-      current_checkout_batch_id,
-      source_type,
-      source_scheme_id,
-      activated_at,
-      checkout_processing_at,
-      converted_order_at,
-      version,
-      created_at,
-      updated_at
+      <include refid="checklistColumns"/>
     FROM rental_checklist
     WHERE owner_user_id=#{actor}
       AND active_slot_no IS NOT NULL
@@ -106,26 +76,9 @@
     <include refid="filter"/>
   </select>
 
-  <select id="selectChecklistPageByQuery" resultType="com.mujian.backend.planning.domain.RentalChecklistDO" useCache="false" flushCache="true">
-    SELECT
-      id,
-      owner_user_id,
-      checklist_name,
-      rental_start_date,
-      rental_end_date,
-      rental_days,
-      checklist_status,
-      active_slot_no,
-      current_owner_guard,
-      current_checkout_batch_id,
-      source_type,
-      source_scheme_id,
-      activated_at,
-      checkout_processing_at,
-      converted_order_at,
-      version,
-      created_at,
-      updated_at
+  <select id="selectChecklistPageByQuery" resultType="com.mujian.backend.planning.projection.ChecklistSummaryProjection" useCache="false" flushCache="true">
+    SELECT id, checklist_name, rental_start_date, rental_end_date, rental_days, checklist_status,
+           version, source_type, source_scheme_id, current_checkout_batch_id, created_at, updated_at
     FROM rental_checklist
     WHERE
     <include refid="filter"/>
@@ -245,4 +198,10 @@
     DELETE FROM rental_checklist_item
     WHERE checklist_id=#{id}
   </delete>
+  <select id="selectChecklistBudgetItemsByIds" resultType="com.mujian.backend.planning.projection.ChecklistItemBudgetProjection">
+    SELECT checklist_id, sku_id, factory_id, quantity, sku_snapshot_json
+    FROM rental_checklist_item
+    WHERE checklist_id IN
+    <foreach collection="ids" item="id" open="(" close=")" separator=",">#{id}</foreach>
+  </select>
 </mapper>

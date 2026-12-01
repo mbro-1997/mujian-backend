@@ -173,4 +173,11 @@
  FROM prop_sku s JOIN factory_profile f ON f.id=s.factory_id WHERE s.id IN
  <foreach collection="ids" item="id" open="(" close=")" separator=",">#{id}</foreach>
 </select>
+  <select id="selectPublicPropDetailById" resultType="com.mujian.backend.prop.projection.PropPublicDetailProjection">
+    SELECT <include refid="cardColumns"/>, f.factory_avatar_url,
+           s.size_desc, s.length_cm, s.width_cm, s.height_cm, s.material_desc,
+           s.fire_resistant_code, s.weight_kg, s.transport_suggestion
+    <include refid="publicSkuFrom"/>
+    AND s.id = #{skuId}
+  </select>
 </mapper>

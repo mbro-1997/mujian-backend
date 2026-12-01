@@ -23,7 +23,7 @@ import tools.jackson.databind.node.*;
 /** 官方平台收付通协议；资金写入不自动重试，错误不解释为未受理。 */
 @Component
 public class WechatPaymentGateway implements PaymentGateway, MerchantGateway, ProfitSharingGateway {
-  private record Reply(int status, JsonNode body) {}
+  record Reply(int status, JsonNode body) {}
 
   private final Environment environment;
   private final ObjectMapper objectMapper;
@@ -282,15 +282,35 @@ public class WechatPaymentGateway implements PaymentGateway, MerchantGateway, Pr
 
   /** 平台收付通进件查询只使用已有可信编号；FINISH不推断分账权限。 */
   public MerchantGateway.Status query(String applymentId, String requestNo) {
+    return merchantStatus(merchantResult(applymentId, requestNo), applymentId, requestNo);
+  }
+
+  /** 按服务端保存的原号读回完整已验签回执，绝不记录敏感正文。 */
+  JsonNode merchantResult(String applymentId, String requestNo) {
     if (applymentId == null && requestNo == null)
       throw unavailable(TradingReason.PAYMENT_CHANNEL_NOT_READY.name());
     String path =
         applymentId != null
             ? "/v3/ecommerce/applyments/" + segment(applymentId)
             : "/v3/ecommerce/applyments/out-request-no/" + segment(requestNo);
-    Reply reply = exchange(requireReady(), "GET", path, null);
+    Reply reply =
+        signedExchange(
+            merchantId(),
+            "GET",
+            path,
+            "",
+            "application/json",
+            HttpRequest.BodyPublishers.noBody(),
+            null);
+    if (reply.status() == 404 && "RESOURCE_NOT_EXISTS".equals(reply.body().path("code").asString()))
+      throw new ApiFailure(404, "NOT_FOUND", TradingReason.MERCHANT_APPLICATION_NOT_FOUND.name());
     if (reply.status() != 200) throw unavailable(TradingReason.PAYMENT_CHANNEL_UNAVAILABLE.name());
-    JsonNode body = reply.body(), id = body.path("applyment_id");
+    return reply.body();
+  }
+
+  /** 校验申请编号、状态、商户号及链接归属，供同步和办理页共用。 */
+  MerchantGateway.Status merchantStatus(JsonNode body, String applymentId, String requestNo) {
+    JsonNode id = body.path("applyment_id");
     if (!id.isIntegralNumber() || !id.toString().matches("[1-9][0-9]{0,63}"))
       throw unavailable(TradingReason.PAYMENT_CHANNEL_UNAVAILABLE.name());
     String originalRequest = string(body, "out_request_no", 64),
@@ -315,6 +335,15 @@ public class WechatPaymentGateway implements PaymentGateway, MerchantGateway, Pr
             : "ACCOUNT_NEED_VERIFY".equals(state)
                 ? body.path("legal_validation_url").asString(null)
                 : null;
+    validateMerchantUrl(action);
+    if (sub != null && !sub.matches("[0-9]{1,32}")
+        || Set.of("FINISH", "NEED_SIGN").contains(state) && sub == null)
+      throw unavailable(TradingReason.PAYMENT_CHANNEL_UNAVAILABLE.name());
+    return new MerchantGateway.Status(id.toString(), originalRequest, sub, state, action);
+  }
+
+  /** 限定微信提供的办理链接域名。 */
+  static void validateMerchantUrl(String action) {
     if (action != null) {
       try {
         URI uri = URI.create(action);
@@ -327,10 +356,6 @@ public class WechatPaymentGateway implements PaymentGateway, MerchantGateway, Pr
         throw unavailable(TradingReason.PAYMENT_CHANNEL_UNAVAILABLE.name());
       }
     }
-    if (sub != null && !sub.matches("[0-9]{1,32}")
-        || Set.of("FINISH", "NEED_SIGN").contains(state) && sub == null)
-      throw unavailable(TradingReason.PAYMENT_CHANNEL_UNAVAILABLE.name());
-    return new MerchantGateway.Status(id.toString(), originalRequest, sub, state, action);
   }
 
   /** 分佣与解冻分别按持久原号查询，创建应答只表示受理。 */
@@ -385,8 +410,10 @@ public class WechatPaymentGateway implements PaymentGateway, MerchantGateway, Pr
     String channelNo = string(data, "order_id", 64);
     if (!query) return new Observation(ProfitSharingOutcome.ACCEPTED, 0, channelNo);
     String status = data.path("status").asString("");
-    if ("PROCESSING".equals(status)) return new Observation(ProfitSharingOutcome.PENDING, 0, channelNo);
-    if (!"FINISHED".equals(status)) return new Observation(ProfitSharingOutcome.UNKNOWN, 0, channelNo);
+    if ("PROCESSING".equals(status))
+      return new Observation(ProfitSharingOutcome.PENDING, 0, channelNo);
+    if (!"FINISHED".equals(status))
+      return new Observation(ProfitSharingOutcome.UNKNOWN, 0, channelNo);
     int actual;
     if (request.finish()) {
       actual = integer(data, "finish_amount");
@@ -400,10 +427,15 @@ public class WechatPaymentGateway implements PaymentGateway, MerchantGateway, Pr
         return new Observation(ProfitSharingOutcome.MISMATCH, 0, channelNo);
       String result = row.path("result").asString("");
       if ("CLOSED".equals(result))
-        return new Observation(ProfitSharingOutcome.CLOSED, 0, channelNo,
+        return new Observation(
+            ProfitSharingOutcome.CLOSED,
+            0,
+            channelNo,
             WechatSharingCloseReason.fromChannel(row.path("fail_reason").asString("")));
-      if ("PENDING".equals(result)) return new Observation(ProfitSharingOutcome.PENDING, 0, channelNo);
-      if (!"SUCCESS".equals(result)) return new Observation(ProfitSharingOutcome.UNKNOWN, 0, channelNo);
+      if ("PENDING".equals(result))
+        return new Observation(ProfitSharingOutcome.PENDING, 0, channelNo);
+      if (!"SUCCESS".equals(result))
+        return new Observation(ProfitSharingOutcome.UNKNOWN, 0, channelNo);
       actual = integer(row, "amount");
     }
     return new Observation(
@@ -415,15 +447,41 @@ public class WechatPaymentGateway implements PaymentGateway, MerchantGateway, Pr
   /** 单次有限超时的请求，先验响应签名再读取交易字段；不带敏感正文到异常。 */
   private Reply exchange(
       PaymentAccount paymentAccount, String method, String path, ObjectNode body) {
-    String payload = body == null ? "" : objectMapper.writeValueAsString(body),
-        timestamp = Long.toString(clock.instant().getEpochSecond()),
-        nonce = Ids.next();
+    String payload = body == null ? "" : objectMapper.writeValueAsString(body);
+    return signedExchange(
+        paymentAccount.mchId(),
+        method,
+        path,
+        payload,
+        "application/json",
+        HttpRequest.BodyPublishers.ofString(payload, StandardCharsets.UTF_8),
+        null);
+  }
+
+  /** 银行组件与进件只使用商户身份，不依赖支付通知地址。 */
+  String merchantId() {
+    String mch = environment.getProperty("mj.payment.wechat.mch-id", "");
+    if (!mch.matches("[0-9]{1,32}"))
+      throw unavailable(TradingReason.PAYMENT_CHANNEL_NOT_READY.name());
+    return mch;
+  }
+
+  /** JSON 请求签整个正文，微信文件上传仅签 meta；所有响应共用原始字节验签。 */
+  Reply signedExchange(
+      String mch,
+      String method,
+      String path,
+      String payload,
+      String contentType,
+      HttpRequest.BodyPublisher publisher,
+      String platformSerial) {
+    String timestamp = Long.toString(clock.instant().getEpochSecond()), nonce = Ids.next();
     String signature =
         wechatPaymentCrypto.sign(
             method + "\n" + path + "\n" + timestamp + "\n" + nonce + "\n" + payload + "\n");
     String authorization =
         "WECHATPAY2-SHA256-RSA2048 mchid=\""
-            + paymentAccount.mchId()
+            + mch
             + "\",nonce_str=\""
             + nonce
             + "\",timestamp=\""
@@ -433,18 +491,14 @@ public class WechatPaymentGateway implements PaymentGateway, MerchantGateway, Pr
             + "\",signature=\""
             + signature
             + "\"";
-    HttpRequest request =
+    HttpRequest.Builder builder =
         HttpRequest.newBuilder(endpoint.resolve(path))
             .timeout(Duration.ofSeconds(5))
             .header("Authorization", authorization)
             .header("Accept", "application/json")
-            .header("Content-Type", "application/json")
-            .method(
-                method,
-                body == null
-                    ? HttpRequest.BodyPublishers.noBody()
-                    : HttpRequest.BodyPublishers.ofString(payload, StandardCharsets.UTF_8))
-            .build();
+            .header("Content-Type", contentType);
+    if (platformSerial != null) builder.header("Wechatpay-Serial", platformSerial);
+    HttpRequest request = builder.method(method, publisher).build();
     try {
       HttpResponse<byte[]> response =
           httpClient.send(request, HttpResponse.BodyHandlers.ofByteArray());

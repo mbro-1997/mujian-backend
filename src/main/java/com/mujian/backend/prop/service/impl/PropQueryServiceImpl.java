@@ -1,5 +1,6 @@
 package com.mujian.backend.prop.service.impl;
 
+import com.mujian.backend.prop.projection.PropPublicDetailProjection;
 import static com.mujian.backend.common.support.D2Codes.*;
 import static com.mujian.backend.common.support.D2Values.*;
 import static com.mujian.backend.prop.utils.PropPageUtils.*;
@@ -143,73 +144,67 @@ public class PropQueryServiceImpl implements PropQueryService {
   public PropDetailVO detail(
       String actor, String id, PropRentalPeriodQueryDTO propRentalPeriodQueryDTO) {
     if (actor != null) propAccess.demander(actor);
-    PropSkuDO propSkuDO = propAccess.sku(id);
-    if (!"online".equals(propSkuDO.getSkuStatus()) || propAccess.pending(propSkuDO.getId()) != null)
-      throw missing();
-    PropFactoryProjection propFactoryProjection =
-        propAccess.factoryById(propSkuDO.getFactoryId(), false);
-    if (!CODE_ACTIVE.equals(propFactoryProjection.getFactoryStatus())) throw missing();
+    PropPublicDetailProjection detail = propSkuMapper.selectPublicPropDetailById(id(id));
+    if (detail == null) throw missing();
     Dates dates =
         propAvailability.dates(
             propRentalPeriodQueryDTO.getStartDate(), propRentalPeriodQueryDTO.getEndDate(), false);
-    PropSkuFieldsDTO propSkuFieldsDTO = propSnapshots.currentValues(propSkuDO);
     Map<DictionaryGroup, Map<String, String>> dictionarySnapshot = propCatalogService.snapshot();
     List<OptionVO> optionVOListStyles = new ArrayList<>();
-    for (String code : propSkuFieldsDTO.getStyleCodes()) {
+    for (String code : propSkuStyleMapper.selectStyleCodesBySkuId(id)) {
       optionVOListStyles.add(
           propCatalogService.displayOption(
               dictionarySnapshot, DictionaryGroup.PROP_SKU_STYLE, code));
     }
     PropDetailDetailsVO propDetailDetailsVO = new PropDetailDetailsVO();
-    propDetailDetailsVO.setPropName(propSkuFieldsDTO.getPropName());
-    propDetailDetailsVO.setSizeDesc(propSkuFieldsDTO.getSizeDesc());
-    propDetailDetailsVO.setLengthCm(propSkuFieldsDTO.getLengthCm());
-    propDetailDetailsVO.setWidthCm(propSkuFieldsDTO.getWidthCm());
-    propDetailDetailsVO.setHeightCm(propSkuFieldsDTO.getHeightCm());
-    propDetailDetailsVO.setMaterialDesc(propSkuFieldsDTO.getMaterialDesc());
-    propDetailDetailsVO.setWeightKg(propSkuFieldsDTO.getWeightKg());
-    propDetailDetailsVO.setTransportSuggestion(propSkuFieldsDTO.getTransportSuggestion());
-    propDetailDetailsVO.setDailyRentPriceFen(propSkuFieldsDTO.getDailyRentPriceFen());
-    propDetailDetailsVO.setDepositAmountFen(propSkuFieldsDTO.getDepositAmountFen());
-    // 同一响应中轮播与封面相同路径只签一次；未公开图片不进入此分支。
+    propDetailDetailsVO.setPropName(detail.propName());
+    propDetailDetailsVO.setSizeDesc(detail.sizeDesc());
+    propDetailDetailsVO.setLengthCm(detail.lengthCm().setScale(2).toPlainString());
+    propDetailDetailsVO.setWidthCm(detail.widthCm().setScale(2).toPlainString());
+    propDetailDetailsVO.setHeightCm(detail.heightCm().setScale(2).toPlainString());
+    propDetailDetailsVO.setMaterialDesc(detail.materialDesc());
+    propDetailDetailsVO.setWeightKg(detail.weightKg().setScale(2).toPlainString());
+    propDetailDetailsVO.setTransportSuggestion(detail.transportSuggestion());
+    propDetailDetailsVO.setDailyRentPriceFen(detail.dailyRentPriceFen());
+    propDetailDetailsVO.setDepositAmountFen(detail.depositAmountFen());
+    // 轮播和封面复用同一版本的公开展示地址。
     Map<String, com.mujian.backend.prop.vo.PublicImageViewVO> publicImageViewVOMap =
         new HashMap<>();
     List<com.mujian.backend.prop.vo.PublicImageViewVO> publicImageViewVOList = new ArrayList<>();
-    for (String key : propSkuFieldsDTO.getImageKeys()) {
+    for (String key : propImageMapper.selectImageKeysBySkuId(id)) {
       if (!publicImageViewVOMap.containsKey(key)) {
         publicImageViewVOMap.put(key, propMaterialService.publicImage(key));
       }
       publicImageViewVOList.add(publicImageViewVOMap.get(key));
     }
-    if (!publicImageViewVOMap.containsKey(propSkuDO.getImageUrl())) {
+    if (!publicImageViewVOMap.containsKey(detail.imageKey())) {
       publicImageViewVOMap.put(
-          propSkuDO.getImageUrl(), propMaterialService.publicImage(propSkuDO.getImageUrl()));
+          detail.imageKey(), propMaterialService.publicImage(detail.imageKey()));
     }
     propDetailDetailsVO.setImages(publicImageViewVOList);
     propDetailDetailsVO.setFireResistance(
         propCatalogService.displayOption(
             dictionarySnapshot,
             DictionaryGroup.PROP_SKU_FIRE_RESISTANT,
-            propSkuDO.getFireResistantCode()));
+            detail.fireResistantCode()));
 
     PropDetailCardVO propDetailCardVO =
         new PropDetailCardVO()
-            .skuId(propSkuDO.getId())
-            .propName(propSkuDO.getPropName())
-            .assetType(propSkuDO.getAssetType())
-            .cover(publicImageViewVOMap.get(propSkuDO.getImageUrl()))
+            .skuId(detail.skuId())
+            .propName(detail.propName())
+            .assetType(detail.assetType())
+            .cover(publicImageViewVOMap.get(detail.imageKey()))
             .type(
                 propCatalogService.displayOption(
-                    dictionarySnapshot, DictionaryGroup.PROP_SKU_TYPE, propSkuDO.getTypeCode()))
+                    dictionarySnapshot, DictionaryGroup.PROP_SKU_TYPE, detail.typeCode()))
             .styles(optionVOListStyles)
-            .dailyRentPriceFen(propSkuDO.getDailyRentPriceFen())
-            .depositAmountFen(propSkuDO.getDepositAmountFen())
+            .dailyRentPriceFen(detail.dailyRentPriceFen())
+            .depositAmountFen(detail.depositAmountFen())
             .factory(
                 new FactoryPublicVO()
-                    .id(propFactoryProjection.getId())
-                    .name(propFactoryProjection.getFactoryName())
-                    .avatar(
-                        propMaterialService.optional(propFactoryProjection.getFactoryAvatarUrl())));
+                    .id(detail.factoryId())
+                    .name(detail.factoryName())
+                    .avatar(propMaterialService.optional(detail.factoryAvatarUrl())));
 
     return new PropDetailVO()
         .prop(propDetailCardVO)
@@ -217,11 +212,7 @@ public class PropQueryServiceImpl implements PropQueryService {
         .availability(
             dates == null
                 ? null
-                : propAvailability.result(
-                    propSkuDO,
-                    dates,
-                    propAvailability.quantities(List.of(id), dates).getOrDefault(id, 0),
-                    true));
+                : propAvailability.result(detail.assetType(), id, dates, true));
   }
 
   /** 区分管理员与工厂权限后取得可访问的道具。 */
@@ -616,9 +607,7 @@ public class PropQueryServiceImpl implements PropQueryService {
             propRentalPeriodQueryDTO.getStartDate(), propRentalPeriodQueryDTO.getEndDate(), false);
     if (dates == null) throw ApiFailure.invalid();
     return propAvailability.result(
-        propSkuDO,
-        dates,
-        propAvailability.quantities(List.of(sid), dates).getOrDefault(sid, 0),
+        propSkuDO.getAssetType(), sid, dates,
         "online".equals(propSkuDO.getSkuStatus())
             && propAccess.pending(propSkuDO.getId()) == null
             && CODE_ACTIVE.equals(

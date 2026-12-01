@@ -2,6 +2,7 @@ package com.mujian.backend.payment.service.impl;
 
 import static com.mujian.backend.common.support.D2Values.*;
 
+import com.mujian.backend.common.api.ApiFailure;
 import com.mujian.backend.common.enums.*;
 import com.mujian.backend.common.enums.TradingOperation;
 import com.mujian.backend.infrastructure.payment.wechat.MerchantGateway;
@@ -57,10 +58,18 @@ public class MerchantCommandsImpl implements MerchantCommands {
         || merchantSourceProjectionSource.applymentId() == null
             && merchantSourceProjectionSource.onboardingRequestNo() == null)
       throw unavailable(TradingReason.PAYMENT_CHANNEL_NOT_READY.name());
-    MerchantGateway.Status statusFact =
-        merchantGateway.query(
-            merchantSourceProjectionSource.applymentId(),
-            merchantSourceProjectionSource.onboardingRequestNo());
+    MerchantGateway.Status statusFact;
+    try {
+      statusFact =
+          merchantGateway.query(
+              merchantSourceProjectionSource.applymentId(),
+              merchantSourceProjectionSource.onboardingRequestNo());
+    } catch (ApiFailure failure) {
+      if (!TradingReason.MERCHANT_APPLICATION_NOT_FOUND.name().equals(failure.reason)
+          || merchantSourceProjectionSource.applymentId() != null) throw failure;
+      merchantSyncTransaction.missingApplication(tradingCommand, merchantSourceProjectionSource);
+      return merchantReader.view(merchantMapper.selectMerchantByFactory(factoryId, false));
+    }
     merchantSyncTransaction.apply(tradingCommand, merchantSourceProjectionSource, statusFact);
     return merchantReader.view(merchantMapper.selectMerchantByFactory(factoryId, false));
   }

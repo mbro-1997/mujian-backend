@@ -191,17 +191,36 @@ D3-A R1—R4当前运行补充（2026-11-06）：新产物在`target/d3a-r1-r4/m
 
 ## COS 跨环境部署（2026-11-24）
 
-统一使用腾讯云 Java SDK 与默认 HTTPS 桶域名，当前为 `https://cct1-1429809468.cos.ap-shanghai.myqcloud.com`。不固定 IP、不关闭 TLS 校验，上传继续指定私有 ACL，桶保持私有。对象路径、接口和签名期限不变；换服务器或桶只需改外部配置并重启同一 JAR，不重新打包。
+统一使用腾讯云 Java SDK 与默认 HTTPS 桶域名，当前为 `https://cct1-1429809468.cos.ap-shanghai.myqcloud.com`。不固定 IP、不关闭 TLS 校验，上传原件使用私有 ACL，桶保持私有。发布后的道具展示副本使用对象级公开读。换服务器可通过外部配置调整地域、桶和公开访问域名。
 
 | 配置键 | 环境变量 | 默认／说明 |
 | --- | --- | --- |
 | `mj.cos.bucket` | `MJ_COS_BUCKET` | `cct1-1429809468`，包含 APPID 后缀 |
 | `mj.cos.region` | `MJ_COS_REGION` | `ap-shanghai` |
+| `mj.cos.public-base-url` | `MJ_COS_PUBLIC_BASE_URL` | 可选 HTTPS CDN 前缀，默认使用本环境 COS 桶域名。CDN 仅需回源公开展示目录。 |
 | `mj.cos.secret-id` / `mj.cos.secret-key` | `MJ_COS_SECRET_ID` / `MJ_COS_SECRET_KEY` | 无默认凭据，由各环境秘密管理注入 |
 | `mj.cos.proxy.host` / `mj.cos.proxy.port` | `MJ_COS_PROXY_HOST` / `MJ_COS_PROXY_PORT` | 空／0，不主动配置 SDK 代理；host 为出口代理域名或地址，不带协议 |
 | `mj.cos.proxy.username` / `mj.cos.proxy.password` | `MJ_COS_PROXY_USERNAME` / `MJ_COS_PROXY_PASSWORD` | 可选代理认证，同样安全注入 |
 
 **Mac 本地：** 保持 Clash 开启，使用 `local`。桶、地域及凭据放 `.local/runtime.properties`（权限 600，忽略且不打包），示例见 [runtime.example.properties](deploy/runtime.example.properties)。`LocalCosNetworkConfiguration` 仅在 Mac、local 且未显式配置 SDK 代理时，在客户端创建前向 JVM 的 `http.nonProxyHosts`、`socksNonProxyHosts` 追加当前桶域名，保留并去重原有例外，不改变系统代理或 JVM 代理地址。域名随 bucket/region 配置计算。无需把本机 Clash 地址写入业务代码或云端配置。
+
+### 公开道具图片的前端接入
+
+公开列表使用 `data.items[].cover`，详情使用 `data.prop.cover` 和按展示顺序排列的 `data.details.images[]`。加入方案弹层复用当前封面。方案和分享使用 `data.items[].display.image`，清单使用 `data.groups[].items[].display.image`，结算报价使用 `data.groups[].items[].image`，订单详情使用 `data.items[].image`。
+
+以开发桶中的一张已发布道具封面为例，三个字段均是业务接口返回值。
+
+```json
+{
+  "thumbnailUrl": "https://cct1-1429809468.cos.ap-shanghai.myqcloud.com/public/prop-display/v1/8c44cf888f2a9cbdc81567613920dc7587b275f889d12619aad9954e520ff344/thumb.jpg",
+  "url": "https://cct1-1429809468.cos.ap-shanghai.myqcloud.com/public/prop-display/v1/8c44cf888f2a9cbdc81567613920dc7587b275f889d12619aad9954e520ff344/large.jpg",
+  "cacheKey": "8c44cf888f2a9cbdc81567613920dc7587b275f889d12619aad9954e520ff344"
+}
+```
+
+列表和弹层加载 `thumbnailUrl`，详情轮播和放大预览加载 `url`。公开图没有到期时间。换图后新业务响应携带新的地址，快照继续使用本条记录返回的旧版本。地址由后端生成，前端不要根据 SKU 拼路径。首次读取旧版本时后端会补齐副本；只有 `public/prop-display/v1/` 下的副本可匿名下载。部署时需保留该前缀，避免对历史快照仍能引用的图片设置自动过期。
+
+私有图片继续从所属业务接口取得签名。以工厂道具原件为例，调用 `POST /api/me/prop-materials/view`，传入 `{"sourceType":"sku","sourceId":"<skuId>","section":"current","index":0}`。成功后使用 `data.url` 和 `data.expiresAt`；到期且需要再次加载时，用同一材料定位和当前会话重取。二维码重新读取本方有权访问的二维码详情。业务接口拒绝查看时清除页面中的旧凭据。
 
 **管理端道具图片：** 审核资料、资产详情及二维码异常证据使用同源 `GET /api/admin/prop-materials/content`。浏览器携带管理端会话，后端按材料所属业务校验读取及敏感权限，记录查看审计，再通过同一 COS SDK 返回私有 PNG／JPEG，响应禁止缓存。管理端部署须将站点的 `/api` 转发到后端。只要浏览器能访问管理端站点，图片读取便使用同一入口，COS 网络配置由后端所在环境管理。
 

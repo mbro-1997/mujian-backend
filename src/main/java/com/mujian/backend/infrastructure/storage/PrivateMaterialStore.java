@@ -22,6 +22,12 @@ public interface PrivateMaterialStore {
   /** 读取经过归属校验的私有图片，限制下载大小和图片类型。 */
   ImageContent readImage(String key);
 
+  /** 确保已获业务授权的道具版本具有两个公开展示副本。 */
+  void publishPropDisplay(String sourceKey);
+
+  /** 供旧版客户端读取同一份已发布的大图副本。 */
+  ImageContent readPropDisplay(String sourceKey);
+
   /** 读取下一批可供核对的对象及游标。 */
   Page list(String marker);
 

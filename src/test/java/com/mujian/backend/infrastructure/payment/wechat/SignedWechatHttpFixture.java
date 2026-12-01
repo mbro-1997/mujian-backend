@@ -82,6 +82,11 @@ public abstract class SignedWechatHttpFixture {
             while (matcher.find()) values.put(matcher.group(1), matcher.group(2));
             Signature verify = Signature.getInstance("SHA256withRSA");
             verify.initVerify(merchant.getPublic());
+            String signingBody = body;
+            if (path.equals("/v3/merchant/media/upload")) {
+              int start = body.indexOf("\r\n\r\n") + 4;
+              signingBody = body.substring(start, body.indexOf("\r\n--", start));
+            }
             verify.update(
                 (exchange.getRequestMethod()
                         + "\n"
@@ -91,7 +96,7 @@ public abstract class SignedWechatHttpFixture {
                         + "\n"
                         + values.get("nonce_str")
                         + "\n"
-                        + body
+                        + signingBody
                         + "\n")
                     .getBytes(StandardCharsets.UTF_8));
             assertTrue(verify.verify(Base64.getDecoder().decode(values.get("signature"))));

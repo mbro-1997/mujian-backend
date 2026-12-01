@@ -18,7 +18,7 @@ public interface PropImageMapper {
   PropImageDO selectPropImage(@Param("id") String id, @Param("lock") boolean lock);
 
   /** 读取审核快照关联的道具图片。 */
-  List<PropImageDO> selectSnapshotPropImageListBySkuId(@Param("skuId") String skuId);
+  List<String> selectImageKeysBySkuId(@Param("skuId") String skuId);
 
   /** 在资料替换事务中移除旧图片关联。 */
   int deletePropImagesBySkuId(@Param("skuId") String skuId);

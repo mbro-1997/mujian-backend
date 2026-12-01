@@ -296,6 +296,56 @@ class D3BQuoteTest {
     return data;
   }
 
+  /** 经真实业务路由换图，核对当前有序图片与方案、分享及订单的历史版本。 */
+  @Test
+  void publishedPhotoRevisionPreservesHistoricalPairs() throws Exception {
+    String publicDetail = "/api/public/props/" + sku;
+    JsonNode original = call("GET", publicDetail, null, null, null, 200).at("/prop/cover");
+    assertTrue(original.path("thumbnailUrl").asString().startsWith("https://"));
+    assertFalse(original.path("url").asString().contains("?"));
+    Map<String, Object> locator = view("sourceType", "sku", "sourceId", sku, "section", "current", "index", 0);
+    JsonNode privatePhoto = call("POST", "/api/me/prop-materials/view", locator, supplier, null, 200);
+    assertTrue(privatePhoto.hasNonNull("expiresAt"));
+    assertFalse(privatePhoto.has("thumbnailUrl"));
+    assertNotEquals(original.path("url"), privatePhoto.path("url"));
+    call("POST", "/api/me/prop-materials/view", locator, fixture.supplier(), null, 404);
+    String scheme = call("POST", "/api/me/schemes", view("name", "换图测试", "description", null),
+        buyer, key(), 200).path("resourceId").asString();
+    String schemePath = "/api/me/schemes/" + scheme;
+    call("POST", schemePath + "/items", view("expectedVersion", 0, "skuId", sku, "quantity", 1,
+        "remark", null), buyer, key(), 200);
+    call("POST", schemePath + "/share", view("expectedVersion", 1, "hidePrice", true), buyer, key(), 200);
+    String sharePath = "/api/public/scheme-shares/" + call("GET", schemePath, null, buyer, null, 200)
+        .at("/share/token").asString();
+    assertEquals(original, call("GET", "/api/me/checklists/" + checklist, null, buyer, null, 200)
+        .at("/groups/0/items/0/display/image"));
+    assertEquals(original, call("POST", "/api/me/checkout-quotes", input, buyer, null, 200)
+        .at("/groups/0/items/0/image"));
+    String order = paidOrder();
+    Map<String, Object> fields = fixture.fields(supplier);
+    fields.keySet().removeAll(List.of("typeCode", "styleCodes", "transportSuggestion"));
+    List<Object> uploads = new ArrayList<>((List<?>)fields.get("images"));
+    uploads.addAll((List<?>) fixture.fields(supplier).get("images"));
+    fields.put("images", uploads);
+    int version = f.db.queryForObject("SELECT version FROM prop_sku WHERE id=?", Integer.class, sku);
+    String change = call("POST", "/api/me/factory-props/" + sku + "/change-applications",
+        view("expectedSkuVersion",version, "previousApplicationId",null, "fields",fields, "applyRemark","验证新旧展示图"),
+        supplier, Ids.next(), 200).path("targetId").asString();
+    fixture.approve("sku_audit", change, 0);
+    JsonNode current = call("GET", publicDetail, null, null, null, 200);
+    assertEquals(2, current.at("/details/images").size());
+    assertEquals(current.at("/prop/cover"), current.at("/details/images/0"));
+    assertNotEquals(current.at("/details/images/0"), current.at("/details/images/1"));
+    assertNotEquals(original.path("url"), current.at("/details/images/0/url"));
+    assertNotEquals(original.path("thumbnailUrl"), current.at("/details/images/0/thumbnailUrl"));
+    assertEquals(original, call("GET", schemePath, null, buyer, null, 200).at("/items/0/display/image"));
+    assertEquals(original, call("GET", sharePath, null, null, null, 200).at("/items/0/display/image"));
+    assertEquals(original, call("GET", "/api/me/rental-orders/" + order, null, buyer, null, 200)
+        .at("/items/0/image"));
+    call("GET", schemePath, null, f.user(), null, 404);
+    call("GET", "/api/me/rental-orders/" + order, null, f.user(), null, 404);
+  }
+
   /** 检查报价、优惠方向和数据归属。 */
   @Test
   void quotationCouponIntegrityDirectionsAndOwnership() throws Exception {
@@ -1062,6 +1112,10 @@ class D3BQuoteTest {
     call("GET", "/api/me/rental-orders/" + order, null, f.user(), null, 404);
     assertEquals(
         "1", call("GET", "/api/me/rental-orders", null, buyer, null, 200).path("total").asString());
+    JsonNode beyondLastPage =
+        call("GET", "/api/me/factory-orders?view=pending_accept&pageSize=1&page=2", null, supplier, null, 200);
+    assertEquals("1", beyondLastPage.path("total").asString());
+    assertTrue(beyondLastPage.path("items").isEmpty());
     call("GET", "/api/me/factory-orders?view=pending_accept&pageSize=1", null, supplier, null, 200);
     assertEquals(
         "1",

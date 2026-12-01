@@ -1,5 +1,6 @@
 package com.mujian.backend.order.service;
 
+import com.mujian.backend.web.response.account.ContextResponse;
 import com.mujian.backend.account.mapper.LoginMapper;
 import com.mujian.backend.common.api.ApiFailure;
 import com.mujian.backend.common.enums.*;
@@ -31,9 +32,11 @@ public class TradingAccess {
   }
 
   /** 买家合法历史可读，不因后续禁用拒绝资金恢复。 */
-  public void buyer(String actor) {
-    if (!D2Codes.CODE_DEMANDER.equals(factoryAccess.context(actor, false).roleCode()))
+  public ContextResponse buyer(String actor) {
+    ContextResponse account = factoryAccess.context(actor, false);
+    if (!D2Codes.CODE_DEMANDER.equals(account.roleCode()))
       throw ApiFailure.denied(TradingReason.DEMANDER_ROLE_REQUIRED.name());
+    return account;
   }
 
   /** 检查是否有影响交易准入的待缴款项。 */
@@ -43,8 +46,8 @@ public class TradingAccess {
 
   /** 报价、新提交及继续支付使用同一准入规则。 */
   public void newTrade(String actor) {
-    buyer(actor);
-    factoryAccess.context(actor, true);
+    if (!D2Codes.CODE_ACTIVE.equals(buyer(actor).userStatus()))
+      throw ApiFailure.denied(D2Codes.CODE_ACCOUNT_ACTION_RESTRICTED);
     LoginIdentity loginIdentityPhone = loginMapper.selectPrimaryPhoneIdentityByUser(actor);
     if (loginIdentityPhone == null
         || !D2Codes.CODE_VERIFIED.equals(loginIdentityPhone.verifiedStatus()))

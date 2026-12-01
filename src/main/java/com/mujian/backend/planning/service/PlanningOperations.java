@@ -43,8 +43,7 @@ public class PlanningOperations {
 
   /** 每次读取核对租赁方身份；受限用户可读取。 */
   public boolean readable(String actor) {
-    propAccess.demander(actor);
-    return CODE_ACTIVE.equals(factoryAccess.context(actor, false).userStatus());
+    return CODE_ACTIVE.equals(propAccess.demander(actor).userStatus());
   }
 
   /** 按统一顺序取得用户根锁；随后由调用者核对对象归属再查回执。 */

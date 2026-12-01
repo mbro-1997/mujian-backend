@@ -20,6 +20,7 @@ import com.mujian.backend.prop.mapper.PropImageMapper;
 import com.mujian.backend.prop.policy.PropAccess;
 import com.mujian.backend.prop.projection.PropReviewProjection;
 import com.mujian.backend.prop.service.PropAudit;
+import com.mujian.backend.prop.service.PublicPropImages;
 import com.mujian.backend.prop.service.PropMaterialService;
 import com.mujian.backend.prop.utils.PropJson;
 import com.mujian.backend.prop.vo.ImageLocatorVO;
@@ -27,18 +28,15 @@ import com.mujian.backend.prop.vo.ImageReadVO;
 import com.mujian.backend.prop.vo.ImageViewVO;
 import com.mujian.backend.prop.vo.PublicImageViewVO;
 import com.mujian.backend.prop.vo.UploadResultVO;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.time.*;
 import java.time.Instant;
 import java.util.*;
 import java.util.ArrayList;
-import java.util.HexFormat;
 import org.springframework.stereotype.Service;
 
 @Service
 public class PropMaterialServiceImpl implements PropMaterialService {
+  private final PublicPropImages publicPropImages;
   private final PropAccess propAccess;
   private final VerificationMaterials verificationMaterials;
   private final FactoryMaterials factoryMaterials;
@@ -57,7 +55,8 @@ public class PropMaterialServiceImpl implements PropMaterialService {
       PrivateMaterialStore privateMaterialStore,
       PropJson propJson,
       Clock clock,
-      PropAudit propAudit) {
+      PropAudit propAudit, PublicPropImages publicPropImages) {
+    this.publicPropImages = publicPropImages;
     this.propAccess = propAccess;
     this.verificationMaterials = verificationMaterials;
     this.factoryMaterials = factoryMaterials;
@@ -198,27 +197,9 @@ public class PropMaterialServiceImpl implements PropMaterialService {
     }
   }
 
-  /** 为已公开道具签发统一到期时间的链接；不改变私有材料策略。 */
+  /** 返回已上架道具或冻结快照的长期展示地址。 */
   public PublicImageViewVO publicImage(String key) {
-    if (key == null) return null;
-    Instant until =
-        clock.instant().truncatedTo(java.time.temporal.ChronoUnit.SECONDS).plusSeconds(1800);
-    try {
-      String cacheKey =
-          HexFormat.of()
-              .formatHex(
-                  MessageDigest.getInstance("SHA-256")
-                      .digest(key.getBytes(StandardCharsets.UTF_8)));
-      return new PublicImageViewVO()
-          .url(privateMaterialStore.sign(key, until))
-          .expiresAt(time(LocalDateTime.ofInstant(until, ZONE)))
-          .cacheKey(cacheKey);
-    } catch (NoSuchAlgorithmException exception) {
-      throw new IllegalStateException("JDK缺少SHA-256", exception);
-    } catch (ApiFailure apiFailure) {
-      if (apiFailure.reason.equals(CODE_OBJECT_STORAGE_UNAVAILABLE)) return null;
-      throw apiFailure;
-    }
+    return key == null ? null : publicPropImages.describe(key);
   }
 
   /** 验证私有材料权限并记录查看审计，再签发短时链接。 */
@@ -229,13 +210,13 @@ public class PropMaterialServiceImpl implements PropMaterialService {
     return sign(key);
   }
 
-  /** 从本次可见的公开资料定位对象，再由存储 SDK 读取原图。 */
+  /** 兼容旧客户端的内容接口，只交付去除元数据的展示大图。 */
   @Override
   public ImageContent readPublicImage(String skuId, String digest) {
     if (!digest.matches("[0-9a-f]{64}")) throw ApiFailure.invalid();
     String imageKey = propImageMapper.selectPublicImageKeyBySkuIdAndDigest(id(skuId), digest);
     if (imageKey == null) throw missing();
-    return privateMaterialStore.readImage(imageKey);
+    return privateMaterialStore.readPropDisplay(imageKey);
   }
 
   /** 使用原材料定位、权限和查看审计，随后从存储读取图片。 */

@@ -1,5 +1,6 @@
 package com.mujian.backend.planning.service.impl;
 
+import com.mujian.backend.planning.projection.ChecklistSummaryProjection;
 import static com.mujian.backend.common.support.D2Values.*;
 import static com.mujian.backend.planning.utils.PlanningValues.*;
 import static com.mujian.backend.planning.utils.PlanningValues.inconsistent;
@@ -75,7 +76,7 @@ public class ChecklistServiceImpl implements ChecklistService {
     ChecklistSummary checklistSummarySummary =
         rentalChecklistDOCurrent == null
             ? null
-            : checklistSummaries.summaries(List.of(rentalChecklistDOCurrent)).get(0);
+            : checklistSummaries.summaries(List.of(ChecklistSummaryProjection.from(rentalChecklistDOCurrent))).get(0);
     return new Context(
         schemeMapper.selectSchemeActiveSlotsByActor(actor).size(),
         10,
@@ -92,12 +93,12 @@ public class ChecklistServiceImpl implements ChecklistService {
     if (!Set.of("all", "active", "history").contains(planningQuery.scope()))
       throw ApiFailure.invalid();
     long total = checklistMapper.selectChecklistCountByQuery(planningQuery);
-    List<RentalChecklistDO> rentalChecklistDOListRoots =
+    List<ChecklistSummaryProjection> checklistPage =
         planningQuery.offset() >= total
             ? List.of()
             : checklistMapper.selectChecklistPageByQuery(planningQuery);
     return PageResult.of(
-        checklistSummaries.summaries(rentalChecklistDOListRoots), total, planningQuery.paging());
+        checklistSummaries.summaries(checklistPage), total, planningQuery.paging());
   }
 
   /** 当前可公开项使用实时展示价；失效和过去项保留本人历史快照。 */

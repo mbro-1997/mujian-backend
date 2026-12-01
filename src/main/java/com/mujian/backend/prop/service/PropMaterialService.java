@@ -32,7 +32,7 @@ public interface PropMaterialService {
   /** 签发可选展示图片，存储暂不可用时按原规则返回空值。 */
   ImageViewVO optional(String key);
 
-  /** 仅在公开道具准入校验后调用，签发30分钟链接和稳定cacheKey。 */
+  /** 仅在公开道具准入校验后调用，返回同一版本的公开展示地址。 */
   PublicImageViewVO publicImage(String key);
 
   /** 验证私有材料权限并记录查看审计，再签发短时链接。 */

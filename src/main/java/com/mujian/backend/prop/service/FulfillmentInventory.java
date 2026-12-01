@@ -58,12 +58,18 @@ public class FulfillmentInventory {
       String actor,
       String role,
       boolean outbound) {
-    List<InventoryReservationDO> rows =
-        tradingReservations.lockExisting(order.checkoutBatchId()).stream()
-            .filter(row -> order.id().equals(row.getRentalOrderId()))
-            .toList();
-    if (!outbound)
+    Map<String, PropSnInstanceDO> lockedInstances = new HashMap<>();
+    List<InventoryReservationDO> rows;
+    if (outbound) {
+      rows = new ArrayList<>();
+      for (InventoryReservationDO reservation :
+          tradingReservations.lockExisting(order.checkoutBatchId(), lockedInstances)) {
+        if (order.id().equals(reservation.getRentalOrderId())) rows.add(reservation);
+      }
+    } else {
+      tradingReservations.lockExisting(order.checkoutBatchId());
       rows = inventoryReservationMapper.selectOrderReservationsIncludingHistory(order.id());
+    }
     Map<String, Integer> actual = new HashMap<>();
     for (InventoryReservationDO inventoryReservationDO : rows) {
       if (outbound
@@ -83,7 +89,12 @@ public class FulfillmentInventory {
       if (outbound && at.toLocalDate().isBefore(inventoryReservationDORow.getOccupyStartDate()))
         validateEarlyInterval(inventoryReservationDORow, at.toLocalDate());
       if (inventoryReservationDORow.getSnId() == null) transferQuantity(inventoryReservationDORow, actor, role, outbound, at);
-      else transferInstance(inventoryReservationDORow, actor, role, outbound, at);
+      else {
+        String snId = inventoryReservationDORow.getSnId();
+        PropSnInstanceDO instance = outbound ? lockedInstances.get(snId) : propInventory.sn(snId, false);
+        if (instance == null) throw missing();
+        transferInstance(inventoryReservationDORow, instance, actor, role, outbound, at);
+      }
     }
   }
 
@@ -140,8 +151,8 @@ public class FulfillmentInventory {
 
   /** A类归还只清本单关联，独立维修/丢失状态保留。 */
   private void transferInstance(
-      InventoryReservationDO inventoryReservationDO, String actor, String role, boolean outbound, LocalDateTime at) {
-    PropSnInstanceDO propSnInstanceDO = propInventory.sn(inventoryReservationDO.getSnId(), false);
+      InventoryReservationDO inventoryReservationDO, PropSnInstanceDO propSnInstanceDO,
+      String actor, String role, boolean outbound, LocalDateTime at) {
     String from = propSnInstanceDO.getInstanceStatus();
     if (outbound
         && (!Set.of("idle", "locked").contains(from)

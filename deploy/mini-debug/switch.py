@@ -117,7 +117,7 @@ def main():
     parser.add_argument('role', choices=[*ACCOUNTS, *ALIASES], nargs='?')
     parser.add_argument('--phone', action='store_true', help='开启本机手机调试服务，首次从原开发工具核对开发者微信身份')
     parser.add_argument('--ensure-phone', type=int, metavar='API_PORT',
-                        help='开发环境启动时调用，仅处理与当前后端端口匹配的局域网预览')
+                        help='开发环境启动时检查已配对的模拟器服务，并在局域网模式检查手机预览服务')
     args = parser.parse_args()
     if args.ensure_phone is not None and (args.role or args.phone):
         parser.error('--ensure-phone 不能与账号或 --phone 同用')
@@ -127,7 +127,7 @@ def main():
     for field in ['apiPort', 'debugPort']:
         if type(network[field]) is not int or not 1 <= network[field] <= 65535:
             parser.error(field + ' 端口无效')
-    if args.ensure_phone is not None and (network['mode'] != 'lan' or args.ensure_phone != network['apiPort']):
+    if args.ensure_phone is not None and args.ensure_phone != network['apiPort']:
         return
     os.umask(0o077)
     PRIVATE.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -136,7 +136,12 @@ def main():
             parser.error('手机在小程序中选择身份')
         with (PRIVATE / 'switch.lock').open('a') as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
-            enable_phone(network)
+            try:
+                if args.phone or network['mode'] == 'lan':
+                    enable_phone(network)
+            finally:
+                if args.ensure_phone is not None and KEY.is_file():
+                    start_service('127.0.0.1', network['debugPort'], KEY)
         return
     name = args.role or input('请选择测试账号（1 租赁方1，2 工厂1，3 租赁方2，4 工厂2） ').strip()
     names = {str(i): key for i, key in enumerate(ACCOUNTS, 1)}

@@ -128,6 +128,18 @@ public class CosMaterialStore implements PrivateMaterialStore {
   @Override
   public ImageContent readImage(String key) {
     check(key);
+    return readBoundedImage(key);
+  }
+
+  /** 旧内容入口直接复用已经发布的大图。 */
+  @Override
+  public ImageContent readPropDisplay(String sourceKey) {
+    publishPropDisplay(sourceKey);
+    return readBoundedImage(PropDisplayImage.directory(PropDisplayImage.digest(sourceKey)) + "large.jpg");
+  }
+
+  /** 两个入口各自校验对象键后，共用传输大小与类型限制。 */
+  private ImageContent readBoundedImage(String key) {
     int maxBytes = 5 * 1024 * 1024;
     try (COSObject object = client().getObject(bucket(), key)) {
       ObjectMetadata metadata = object.getObjectMetadata();
@@ -144,6 +156,52 @@ public class CosMaterialStore implements PrivateMaterialStore {
     } catch (IOException | com.qcloud.cos.exception.CosClientException exception) {
       throw unavailable(D2Codes.CODE_OBJECT_STORAGE_UNAVAILABLE, exception);
     }
+  }
+
+  // 只记住已完整写入的版本。进程重启或淘汰后以 COS 对象为准。
+  private final Map<String, Boolean> published = Collections.synchronizedMap(
+      new LinkedHashMap<>(128, 0.75f, true) {
+        @Override protected boolean removeEldestEntry(Map.Entry<String, Boolean> entry) {
+          return size() > 8192;
+        }
+      });
+  private final Object[] publishLocks = new Object[16];
+  {
+    Arrays.setAll(publishLocks, index -> new Object());
+  }
+
+  /** 同版本首次访问才生成副本。部分写入失败时重试只补缺失文件。 */
+  @Override
+  public void publishPropDisplay(String sourceKey) {
+    String digest = PropDisplayImage.digest(sourceKey);
+    if (published.get(digest) != null) return;
+    synchronized (publishLocks[Math.floorMod(digest.hashCode(), publishLocks.length)]) {
+      if (published.get(digest) != null) return;
+      String prefix = PropDisplayImage.directory(digest);
+      try {
+        boolean large = client().doesObjectExist(bucket(), prefix + "large.jpg");
+        boolean thumb = client().doesObjectExist(bucket(), prefix + "thumb.jpg");
+        if (!large || !thumb) {
+          java.awt.image.BufferedImage pixels = PropDisplayImage.decode(readImage(sourceKey).bytes());
+          if (!large) putDisplay(prefix + "large.jpg", PropDisplayImage.jpeg(pixels, PropDisplayImage.LARGE));
+          if (!thumb) putDisplay(prefix + "thumb.jpg", PropDisplayImage.jpeg(pixels, PropDisplayImage.THUMBNAIL));
+        }
+        published.put(digest, true);
+      } catch (com.qcloud.cos.exception.CosClientException exception) {
+        throw unavailable(D2Codes.CODE_OBJECT_STORAGE_UNAVAILABLE, exception);
+      }
+    }
+  }
+
+  /** 仅展示副本使用对象级公开读，存储桶与上传原件沿用私有权限。 */
+  private void putDisplay(String key, byte[] bytes) {
+    ObjectMetadata metadata = new ObjectMetadata();
+    metadata.setContentLength(bytes.length);
+    metadata.setContentType("image/jpeg");
+    metadata.setCacheControl("public, max-age=31536000, immutable");
+    PutObjectRequest request = new PutObjectRequest(bucket(), key, new ByteArrayInputStream(bytes), metadata);
+    request.setCannedAcl(CannedAccessControlList.PublicRead);
+    client().putObject(request);
   }
 
   /** 按前缀和游标列举待核查的对象。 */

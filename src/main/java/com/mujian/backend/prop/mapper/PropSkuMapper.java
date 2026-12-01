@@ -1,5 +1,6 @@
 package com.mujian.backend.prop.mapper;
 
+import com.mujian.backend.prop.projection.PropPublicDetailProjection;
 import com.mujian.backend.prop.domain.PropSkuDO;
 import com.mujian.backend.prop.dto.OwnedQueryDTO;
 import com.mujian.backend.prop.dto.PropBrowseQueryDTO;
@@ -13,6 +14,9 @@ import org.apache.ibatis.annotations.*;
 
 @Mapper
 public interface PropSkuMapper {
+  /** 按 SKU 读取可公开展示的道具及工厂资料。 */
+  PropPublicDetailProjection selectPublicPropDetailById(@Param("skuId") String skuId);
+
   /** 统计匹配条件的可见道具数量，供普通列表分页。 */
   long selectPropCountByQuery(@Param("query") PropBrowseQueryDTO propBrowseQueryDTO);
 

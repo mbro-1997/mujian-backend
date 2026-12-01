@@ -38,7 +38,7 @@ public class RentalOrderAccess {
     if (supplier) {
       if (!D2Codes.CODE_SUPPLIER.equals(factoryAccess.context(actor, write).roleCode()))
         throw ApiFailure.denied(TradingReason.SUPPLIER_ROLE_REQUIRED.name());
-      factory = factoryAccess.profile(actor, write, false).getId();
+      factory = factoryAccess.requireOwnedFactoryId(actor);
     } else tradingAccess.buyer(actor);
     RentalOrderDO rentalOrderDO = rentalOrderMapper.selectOrderById(orderId);
     if (rentalOrderDO == null

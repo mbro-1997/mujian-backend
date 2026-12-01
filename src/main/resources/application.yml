@@ -43,6 +43,7 @@ mybatis:
     arg-name-based-constructor-auto-mapping: true
 mj:
   cos:
+    public-base-url: ${MJ_COS_PUBLIC_BASE_URL:}
     bucket: ${MJ_COS_BUCKET:cct1-1429809468}
     region: ${MJ_COS_REGION:ap-shanghai}
     secret-id: ${MJ_COS_SECRET_ID:}

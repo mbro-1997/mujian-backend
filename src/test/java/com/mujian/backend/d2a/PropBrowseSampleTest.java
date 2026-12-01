@@ -246,6 +246,13 @@ class PropBrowseSampleTest {
           i == 3 ? 0 : 6,
           page.path("items").get(0).path("availability").path("maxRentableQuantity").asInt());
     }
+    // 同一租期的单件详情与全候选列表在 A 类、B 类和零库存时应一致。
+    for (JsonNode card : all.path("items")) {
+      String skuId = card.path("prop").path("skuId").asString();
+      JsonNode detail =
+          get("/api/me/props/" + skuId + "?startDate=" + date + "&endDate=" + date, renter, 200);
+      assertEquals(card.path("availability"), detail.path("availability"));
+    }
     assertEquals(
         "STOCK_NOT_ENOUGH",
         all.path("items").get(3).path("availability").path("reasonCode").asString());
@@ -294,9 +301,9 @@ class PropBrowseSampleTest {
     Set<String> coverUrls = new HashSet<>();
     for (PropCardVO propCardVO : measured.items()) {
       assertFalse(f.json.valueToTree(propCardVO).path("factory").has("avatar"));
-      if (propCardVO.getCover() != null) coverUrls.add(propCardVO.getCover().getUrl());
+      if (propCardVO.getCover() != null) coverUrls.add(propCardVO.getCover().url());
     }
-    assertEquals(coverUrls.size(), signedKeys.size(), "列表只为去重后的封面签名");
+    assertTrue(signedKeys.isEmpty(), "公开展示图无需签名");
     signedKeys.clear();
     assertNotNull(
         propQueryService

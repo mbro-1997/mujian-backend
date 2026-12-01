@@ -72,23 +72,12 @@ public class PropSnapshots {
 
   /** 按存储顺序读取道具风格编码。 */
   public List<String> styles(String sku) {
-    List<String> styleCodes = new ArrayList<>();
-    for (PropSkuStyleDO propSkuStyleDO : propSkuStyleMapper.selectPropSkuStyleListBySkuId(sku))
-      styleCodes.add(propSkuStyleDO.getStyleCode());
-    return styleCodes;
+    return propSkuStyleMapper.selectStyleCodesBySkuId(sku);
   }
 
   /** 按原顺序读取道具图片对象路径。 */
   public List<String> keys(String sku) {
-    List<String> imageKeys = new ArrayList<>();
-    for (PropImageDO propImageDO : propImageMapper.selectSnapshotPropImageListBySkuId(sku))
-      imageKeys.add(propImageDO.getImageUrl());
-    return imageKeys;
-  }
-
-  /** 读取当前生效的道具字段及关联风格和图片。 */
-  public PropSkuFieldsDTO currentValues(PropSkuDO propSkuDO) {
-    return currentValues(propSkuDO, styles(propSkuDO.getId()), keys(propSkuDO.getId()));
+    return propImageMapper.selectImageKeysBySkuId(sku);
   }
 
   /** 将已批量读取的关联字段与道具属性合并，不再查库。 */

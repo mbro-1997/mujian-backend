@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mujian.backend.payment.mapper.MerchantAttemptMapper">
+  <sql id="attempt">SELECT id,factory_id,request_key,request_hash,out_request_no,state,lease_until,created_at FROM merchant_applyment_attempt</sql>
+  <select id="existsAttemptByFactoryAndNumber" resultType="boolean">SELECT EXISTS(SELECT 1 FROM merchant_applyment_attempt
+    WHERE factory_id=#{factory} AND out_request_no=#{number})</select>
+  <select id="selectSendingAttemptByFactory" resultType="com.mujian.backend.payment.domain.MerchantAttemptDO">
+    <include refid="attempt"/> WHERE factory_id=#{factory} AND state='sending' LIMIT 1 FOR UPDATE
+  </select>
+  <select id="selectAttemptByFactoryAndKey" resultType="com.mujian.backend.payment.domain.MerchantAttemptDO">
+    <include refid="attempt"/> WHERE factory_id=#{factory} AND request_key=#{key} FOR UPDATE
+  </select>
+  <insert id="insertAttempt">INSERT INTO merchant_applyment_attempt (id,factory_id,request_key,request_hash,out_request_no,state,lease_until,created_at)
+    VALUES(#{id},#{factoryId},#{requestKey},#{requestHash},#{outRequestNo},#{state},#{leaseUntil},#{createdAt})</insert>
+  <update id="updateSendingAttemptState">UPDATE merchant_applyment_attempt SET state=#{state},lease_until=#{until} WHERE id=#{id} AND state='sending'</update>
+  <insert id="insertMerchantAccount">INSERT INTO factory_wechat_merchant_account
+    (id,factory_id,channel_provider,subject_type,subject_name_snapshot,account_status,profit_sharing_status,onboarding_request_no,settlement_account_masked,version,created_at,updated_at)
+    VALUES(#{id},#{factory},'wechat_platform_collection','SUBJECT_TYPE_ENTERPRISE',#{subject},'reviewing','unavailable',#{requestNo},#{masked},1,#{now},#{now})
+  </insert>
+  <update id="updateMerchantAccountForSubmission">UPDATE factory_wechat_merchant_account SET applyment_id=IF(onboarding_request_no=#{requestNo},applyment_id,NULL),
+    sub_mchid=IF(onboarding_request_no=#{requestNo},sub_mchid,NULL),
+    profit_sharing_status=IF(onboarding_request_no=#{requestNo},profit_sharing_status,'unavailable'),
+    verified_at=IF(onboarding_request_no=#{requestNo},verified_at,NULL),last_synced_at=NULL,
+    onboarding_request_no=#{requestNo},account_status='reviewing',channel_status_snapshot_json=NULL,
+    subject_name_snapshot=#{subject},settlement_account_masked=#{masked},version=version+1,updated_at=#{now}
+    WHERE id=#{id} AND factory_id=#{factory}
+  </update>
+  <update id="updateAcceptedApplication">UPDATE factory_wechat_merchant_account SET applyment_id=#{applyment},updated_at=CURRENT_TIMESTAMP(3)
+    WHERE factory_id=#{factory} AND onboarding_request_no=#{number} AND (applyment_id IS NULL OR applyment_id=#{applyment})</update>
+  <update id="markSubmissionInvalid">UPDATE factory_wechat_merchant_account SET account_status='rejected',version=version+1,updated_at=CURRENT_TIMESTAMP(3)
+    WHERE factory_id=#{factory} AND onboarding_request_no=#{number} AND account_status='reviewing'</update>
+</mapper>

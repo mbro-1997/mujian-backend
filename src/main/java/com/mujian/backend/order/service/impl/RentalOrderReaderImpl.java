@@ -9,7 +9,6 @@ import com.mujian.backend.common.support.D2Codes;
 import com.mujian.backend.delivery.mapper.OverdueMapper;
 import com.mujian.backend.factory.service.FactoryAccess;
 import com.mujian.backend.order.domain.*;
-import com.mujian.backend.order.domain.CheckoutBatchDO;
 import com.mujian.backend.order.domain.RentalOrderDO;
 import com.mujian.backend.order.domain.TradingSnapshots;
 import com.mujian.backend.order.dto.OrderQuery;
@@ -80,7 +79,7 @@ public class RentalOrderReaderImpl implements RentalOrderReader {
   public String supplierFactory(String actor) {
     if (!D2Codes.CODE_SUPPLIER.equals(factoryAccess.context(actor, false).roleCode()))
       throw ApiFailure.denied(TradingReason.SUPPLIER_ROLE_REQUIRED.name());
-    return factoryAccess.profile(actor, false, false).getId();
+    return factoryAccess.requireOwnedFactoryId(actor);
   }
 
   /** 先按授权范围筛选统计，再读取当前页业务数据。 */
@@ -127,6 +126,8 @@ public class RentalOrderReaderImpl implements RentalOrderReader {
     LocalDateTime at = now(clock);
     boolean ready = exclusions.isPresent();
     Set<String> blocked = exclusions.orElse(Set.of());
+    long total = rentalOrderMapper.countOrdersByQuery(orderQuery, at, ready, blocked);
+    if (orderQuery.page().offset() >= total) return PageResult.of(List.of(), total, orderQuery.page());
     List<RentalOrderListProjection> orderList =
         rentalOrderMapper.selectOrdersByQuery(orderQuery, at, ready, blocked);
     Map<String, OrderMetadataProjection> orderMetadataProjectionMapMetadata = new HashMap<>();
@@ -147,10 +148,7 @@ public class RentalOrderReaderImpl implements RentalOrderReader {
               orderMetadataProjectionMapMetadata.get(orderRow.id()),
               supplier,
               adminView, pageFacts.getOrDefault(orderRow.id(), DisputeGuard.UNKNOWN)));
-    return PageResult.of(
-        summaryListResult,
-        rentalOrderMapper.countOrdersByQuery(orderQuery, at, ready, blocked),
-        orderQuery.page());
+    return PageResult.of(summaryListResult, total, orderQuery.page());
   }
 
   /** 按对象归属或对应菜单读取原业务详情。 */
@@ -166,8 +164,8 @@ public class RentalOrderReaderImpl implements RentalOrderReader {
   /** 按角色权限读取订单明细与可用操作。 */
   private OrderViews.Detail detailForRole(
       RentalOrderDO rentalOrderDO, boolean supplier, boolean adminView) {
-    CheckoutBatchDO checkoutBatchDOBatch =
-        checkoutBatchMapper.selectBatchById(rentalOrderDO.checkoutBatchId(), false);
+    String batchId = rentalOrderDO.checkoutBatchId();
+    String ruleSnapshot = checkoutBatchMapper.selectRuleSnapshotByBatchId(batchId);
     OrderMetadataProjection orderMetadataProjectionMetadata =
         rentalOrderMapper
             .selectOrderMetadata(
@@ -176,10 +174,10 @@ public class RentalOrderReaderImpl implements RentalOrderReader {
                 supplier && !adminView && rentalOrderMapper.hasSettlementTables())
             .get(0);
     CheckoutViews.FactoryQuote factoryQuoteGroup =
-        tradeSnapshotReader.groups(checkoutBatchDOBatch.id(), rentalOrderDO.factoryId()).get(0);
+        tradeSnapshotReader.groups(batchId, rentalOrderDO.factoryId()).get(0);
     TradingSnapshots.Rule rule =
         objectMapper.readValue(
-            checkoutBatchDOBatch.ruleSnapshotJson(), TradingSnapshots.Rule.class);
+            ruleSnapshot, TradingSnapshots.Rule.class);
     // 旧单快照可能缺失，返回契约规定的完整性错误，避免把损坏的收货信息交给履约页。
     if (!StringUtils.hasText(rentalOrderDO.regionTextSnapshot())
         || !StringUtils.hasText(rentalOrderDO.detailAddressSnapshot())
@@ -189,7 +187,7 @@ public class RentalOrderReaderImpl implements RentalOrderReader {
     return new OrderViews.Detail(
         summary(RentalOrderListProjection.from(rentalOrderDO), orderMetadataProjectionMetadata, supplier, adminView,
             adminView ? DisputeGuard.UNKNOWN : fulfillmentProtection.facts(rentalOrderDO.id())),
-        checkoutBatchDOBatch.id(),
+        batchId,
         rentalOrderDO.paymentOrderId(),
         factoryQuoteGroup.items(),
         new OrderViews.Receiver(

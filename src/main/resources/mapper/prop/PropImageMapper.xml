@@ -12,8 +12,8 @@
   </select>
 <sql id="columns_prop_image">id,sku_id,image_url,sort_order,created_at</sql>
 <sql id="aliased_prop_image">s.id,s.sku_id,s.image_url,s.sort_order,s.created_at</sql>
-<select id="selectSnapshotPropImageListBySkuId" resultType="com.mujian.backend.prop.domain.PropImageDO" useCache="false" flushCache="true">
-    SELECT id,sku_id,image_url,sort_order,created_at FROM prop_image WHERE sku_id=#{skuId} ORDER BY sort_order
+<select id="selectImageKeysBySkuId" resultType="string" useCache="false" flushCache="true">
+    SELECT image_url FROM prop_image WHERE sku_id=#{skuId} ORDER BY sort_order
   </select>
 <delete id="deletePropImagesBySkuId">
     DELETE FROM prop_image WHERE sku_id=#{skuId}

@@ -10,6 +10,9 @@ import org.apache.ibatis.annotations.*;
 
 @Mapper
 public interface CheckoutBatchMapper {
+  /** 读取订单成交时冻结的规则。 */
+  String selectRuleSnapshotByBatchId(@Param("id") String id);
+
   /** 接受支付调起/取消命令时更新批次版本，不修改金额或有效期。 */
   int touchBatch(
       @Param("id") String id, @Param("version") int version, @Param("now") LocalDateTime now);

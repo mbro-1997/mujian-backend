@@ -1,5 +1,6 @@
 package com.mujian.backend.prop.policy;
 
+import com.mujian.backend.web.response.account.ContextResponse;
 import com.mujian.backend.common.enums.TradingReason;
 
 import static com.mujian.backend.common.support.D2Codes.*;
@@ -106,9 +107,11 @@ public class PropAccess {
   }
 
   /** 校验当前账号具备租赁方身份。 */
-  public void demander(String actor) {
-    if (!CODE_DEMANDER.equals(factoryAccess.context(actor, false).roleCode()))
+  public ContextResponse demander(String actor) {
+    ContextResponse account = factoryAccess.context(actor, false);
+    if (!CODE_DEMANDER.equals(account.roleCode()))
       throw ApiFailure.denied(TradingReason.DEMANDER_ROLE_REQUIRED.name());
+    return account;
   }
 
   /** 读取指定道具，缺失时按资源不存在处理。 */

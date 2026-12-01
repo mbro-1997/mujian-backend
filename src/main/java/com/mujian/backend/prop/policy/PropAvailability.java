@@ -6,7 +6,6 @@ import com.mujian.backend.common.api.ApiFailure;
 import com.mujian.backend.common.enums.PropAssetType;
 import com.mujian.backend.common.enums.PropAvailabilityReason;
 import com.mujian.backend.common.enums.PropRentableStatus;
-import com.mujian.backend.prop.domain.PropSkuDO;
 import com.mujian.backend.prop.mapper.PropSkuStockMapper;
 import com.mujian.backend.prop.mapper.PropSnInstanceMapper;
 import com.mujian.backend.prop.projection.PropQuantityProjection;
@@ -82,8 +81,21 @@ public class PropAvailability {
   }
 
   /** 按既定字段构造业务结果，保持状态和时间表达。 */
-  public AvailabilityVO result(PropSkuDO propSkuDO, Dates dates, int count, boolean eligible) {
-    if (!eligible) count = 0;
+  public AvailabilityVO result(String assetType, String skuId, Dates dates, boolean eligible) {
+    int count = 0;
+    if (eligible) {
+      LocalDate today = now(clock).toLocalDate();
+      List<String> ids = List.of(skuId);
+      List<PropQuantityProjection> quantities;
+      if (PropAssetType.A_ASSET.name().equals(assetType)) {
+        quantities = propSnInstanceMapper.selectRentableSnQuantityListBySkuIdsAndDates(
+            ids, dates.start(), dates.end().plusDays(1), today);
+      } else {
+        quantities = propSkuStockMapper.selectStockOccupancyListBySkuIdsAndDates(
+            ids, dates.start(), dates.end().plusDays(1), today);
+      }
+      if (!quantities.isEmpty()) count = quantities.get(0).getAmount().intValueExact();
+    }
     return new AvailabilityVO()
         .startDate(dates.start().toString())
         .endDate(dates.end().toString())
@@ -95,7 +107,7 @@ public class PropAvailability {
                 ? null
                 : !eligible
                     ? PropAvailabilityReason.SKU_NOT_RENTABLE.name()
-                    : propSkuDO.getAssetType().equals(PropAssetType.A_ASSET.name())
+                    : PropAssetType.A_ASSET.name().equals(assetType)
                         ? PropAvailabilityReason.SN_NOT_AVAILABLE.name()
                         : PropAvailabilityReason.STOCK_NOT_ENOUGH.name());
   }

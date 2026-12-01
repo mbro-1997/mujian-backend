@@ -1,5 +1,7 @@
 package com.mujian.backend.planning.mapper;
 
+import com.mujian.backend.planning.projection.ChecklistItemBudgetProjection;
+import com.mujian.backend.planning.projection.ChecklistSummaryProjection;
 import com.mujian.backend.planning.domain.*;
 import com.mujian.backend.planning.dto.PlanningQuery;
 import java.util.List;
@@ -7,6 +9,9 @@ import org.apache.ibatis.annotations.*;
 
 @Mapper
 public interface ChecklistMapper {
+  /** 批量读取预算所需的数量、归属和历史快照。 */
+  List<ChecklistItemBudgetProjection> selectChecklistBudgetItemsByIds(@Param("ids") List<String> ids);
+
 
   /** 查询本人清单并按需锁根。 */
   RentalChecklistDO selectOwnedChecklistById(
@@ -32,7 +37,7 @@ public interface ChecklistMapper {
   long selectChecklistCountByQuery(@Param("query") PlanningQuery planningQuery);
 
   /** 按租期分页读取本人清单。 */
-  List<RentalChecklistDO> selectChecklistPageByQuery(@Param("query") PlanningQuery planningQuery);
+  List<ChecklistSummaryProjection> selectChecklistPageByQuery(@Param("query") PlanningQuery planningQuery);
 
   /** 保存新的选品清单。 */
   void insertChecklist(@Param("row") RentalChecklistDO rentalChecklistDO);

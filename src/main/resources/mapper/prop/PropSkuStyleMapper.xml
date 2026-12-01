@@ -13,10 +13,8 @@
 <delete id="deletePropSkuStylesBySkuId">
     DELETE FROM prop_sku_style WHERE sku_id=#{skuId}
   </delete>
-<select id="selectPropSkuStyleListBySkuId" resultType="com.mujian.backend.prop.domain.PropSkuStyleDO" useCache="false" flushCache="true">
-    SELECT 
-    <include refid="columns_prop_sku_style"/>
-     FROM prop_sku_style WHERE sku_id=#{sku} ORDER BY sort_order
+<select id="selectStyleCodesBySkuId" resultType="string" useCache="false" flushCache="true">
+    SELECT style_code FROM prop_sku_style WHERE sku_id=#{sku} ORDER BY sort_order
   </select>
 <select id="selectPropSkuStyle" resultType="com.mujian.backend.prop.domain.PropSkuStyleDO" useCache="false" flushCache="true">
     SELECT id,sku_id,style_code,sort_order,created_at FROM prop_sku_style WHERE id=#{id} <if test="lock">FOR UPDATE</if>

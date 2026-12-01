@@ -562,6 +562,14 @@
     OR EXISTS(SELECT 1 FROM arbitration_case ac WHERE ac.rental_order_id=rental_order.id AND ac.case_status NOT IN ('closed','cancelled'))
     OR EXISTS(SELECT 1 FROM order_compensation_receivable ar WHERE ar.rental_order_id=rental_order.id AND ar.receivable_status IN ('pending','paying')))</sql>
   <sql id="stageJoin">JOIN (<include refid="fulfillmentProjection"/>) f ON f.order_ref=rental_order.id</sql>
+  <!-- 工厂待办按履约期限排序，其余履约视图按阶段筛选。 -->
+  <sql id="orderViewStageJoin">
+    <if test="query.view=='factory_pending' or query.view=='pending_receipt' or query.view=='pending_outbound'
+              or query.view=='renting' or query.view=='overdue' or query.view=='return_in_transit'
+              or query.view=='return_checking' or query.view=='return_closed'">
+      <include refid="stageJoin"/>
+    </if>
+  </sql>
   <sql id="orderQueryWhere">
     WHERE 1=1
     <if test="query.buyerId!=null">
@@ -641,7 +649,7 @@
       rental_order.accept_deadline_at,
       rental_order.version,
       rental_order.created_at
-    FROM rental_order <include refid="stageJoin"/>
+    FROM rental_order <include refid="orderViewStageJoin"/>
     <include refid="orderQueryWhere"/>
     <choose><when test="query.view=='factory_pending'">ORDER BY (f.next_deadline_at IS NULL), f.next_deadline_at,f.actionable_since,id</when>
     <otherwise>ORDER BY created_at DESC,id DESC</otherwise></choose>
@@ -652,7 +660,7 @@
   <select id="countOrdersByQuery" resultType="long">
     SELECT
       COUNT(*)
-    FROM rental_order <include refid="stageJoin"/>
+    FROM rental_order <include refid="orderViewStageJoin"/>
     <include refid="orderQueryWhere"/>
   </select>
 

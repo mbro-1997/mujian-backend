@@ -48,23 +48,57 @@ public class WechatPaymentCrypto {
   /** PKCS8商户RSA私钥仅在进程中使用。 */
   public String sign(String message) {
     try {
-      String pem =
-          Files.readString(
-              Path.of(environment.getRequiredProperty("mj.payment.wechat.private-key-file")));
-      byte[] der =
-          Base64.getDecoder()
-              .decode(
-                  pem.replace("-----BEGIN PRIVATE KEY-----", "")
-                      .replace("-----END PRIVATE KEY-----", "")
-                      .replaceAll("\\s", ""));
-      PrivateKey privateKey =
-          KeyFactory.getInstance("RSA").generatePrivate(new PKCS8EncodedKeySpec(der));
+      PrivateKey privateKey = merchantPrivateKey();
       Signature signature = Signature.getInstance("SHA256withRSA");
       signature.initSign(privateKey);
       signature.update(message.getBytes(StandardCharsets.UTF_8));
       return Base64.getEncoder().encodeToString(signature.sign());
     } catch (Exception exception) {
       throw unavailable(TradingReason.PAYMENT_CHANNEL_NOT_READY.name());
+    }
+  }
+
+  /** 读取商户私钥，供请求签名及回执敏感字段解密使用。 */
+  private PrivateKey merchantPrivateKey() throws Exception {
+    String pem =
+        Files.readString(
+            Path.of(environment.getRequiredProperty("mj.payment.wechat.private-key-file")));
+    byte[] der =
+        Base64.getDecoder()
+            .decode(
+                pem.replace("-----BEGIN PRIVATE KEY-----", "")
+                    .replace("-----END PRIVATE KEY-----", "")
+                    .replaceAll("\\s", ""));
+    return KeyFactory.getInstance("RSA").generatePrivate(new PKCS8EncodedKeySpec(der));
+  }
+
+  /** 返回本次敏感参数加密使用的公钥标识。 */
+  String platformSerial() {
+    String serial = environment.getProperty("mj.payment.wechat.platform-serial", "");
+    publicKey(serial);
+    return serial;
+  }
+
+  /** 依照 APIv3 对单个字段使用 RSA OAEP SHA-1 加密。 */
+  String encryptField(String serial, String plain) {
+    try {
+      Cipher cipher = Cipher.getInstance("RSA/ECB/OAEPWithSHA-1AndMGF1Padding");
+      cipher.init(Cipher.ENCRYPT_MODE, publicKey(serial));
+      return Base64.getEncoder()
+          .encodeToString(cipher.doFinal(plain.getBytes(StandardCharsets.UTF_8)));
+    } catch (GeneralSecurityException exception) {
+      throw unavailable(TradingReason.PAYMENT_CHANNEL_UNAVAILABLE.name());
+    }
+  }
+
+  /** 仅对已验签的微信回执解密，不持久化付款账户信息。 */
+  String decryptField(String value) {
+    try {
+      Cipher cipher = Cipher.getInstance("RSA/ECB/OAEPWithSHA-1AndMGF1Padding");
+      cipher.init(Cipher.DECRYPT_MODE, merchantPrivateKey());
+      return new String(cipher.doFinal(Base64.getDecoder().decode(value)), StandardCharsets.UTF_8);
+    } catch (Exception exception) {
+      throw unavailable(TradingReason.PAYMENT_CHANNEL_UNAVAILABLE.name());
     }
   }
 

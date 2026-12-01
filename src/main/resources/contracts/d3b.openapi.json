@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "幕间 D3-B 报价支付成单与接单退款",
-    "version": "2026-11-07.1"
+    "version": "2026-12-01.1"
   },
   "servers": [
     {
@@ -7475,6 +7475,16 @@
             "http": 500,
             "code": "INTERNAL_ERROR",
             "reasonCode": "UNEXPECTED_ERROR"
+          },
+          {
+            "http": 409,
+            "code": "STATE_CONFLICT",
+            "reasonCode": "MERCHANT_SUBMISSION_PENDING"
+          },
+          {
+            "http": 404,
+            "code": "NOT_FOUND",
+            "reasonCode": "MERCHANT_APPLICATION_NOT_FOUND"
           }
         ],
         "responses": {
@@ -7544,6 +7554,9 @@
                   "oneOf": [
                     {
                       "$ref": "#/components/schemas/Error_RESOURCE_NOT_FOUND"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_MERCHANT_APPLICATION_NOT_FOUND"
                     }
                   ]
                 }
@@ -7585,6 +7598,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/Error_IDEMPOTENCY_KEY_REUSED"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_MERCHANT_SUBMISSION_PENDING"
                     }
                   ]
                 }
@@ -7695,7 +7711,8 @@
               }
             }
           }
-        }
+        },
+        "description": "刷新时用新的 Idempotency-Key 按原号同步，成功后 GET progress 查看完整办理指引。签名确认申请不存在且发送租约已过，允许沿原业务号补填重试。"
       }
     },
     "/api/me/transport-price-sheet": {
@@ -10496,6 +10513,16 @@
             "http": 500,
             "code": "INTERNAL_ERROR",
             "reasonCode": "UNEXPECTED_ERROR"
+          },
+          {
+            "http": 404,
+            "code": "NOT_FOUND",
+            "reasonCode": "MERCHANT_APPLICATION_NOT_FOUND"
+          },
+          {
+            "http": 409,
+            "code": "STATE_CONFLICT",
+            "reasonCode": "MERCHANT_SUBMISSION_PENDING"
           }
         ],
         "responses": {
@@ -10565,6 +10592,9 @@
                   "oneOf": [
                     {
                       "$ref": "#/components/schemas/Error_RESOURCE_NOT_FOUND"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_MERCHANT_APPLICATION_NOT_FOUND"
                     }
                   ]
                 }
@@ -10606,6 +10636,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/Error_IDEMPOTENCY_KEY_REUSED"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_MERCHANT_SUBMISSION_PENDING"
                     }
                   ]
                 }
@@ -14019,6 +14052,2306 @@
           }
         }
       }
+    },
+    "/api/me/factory-wechat-account/form": {
+      "get": {
+        "operationId": "getFactoryWechatForm",
+        "summary": "读取本厂开户预填信息",
+        "security": [
+          {
+            "MiniBearer": []
+          }
+        ],
+        "parameters": [],
+        "x-role": "supplier",
+        "x-permission": null,
+        "x-source": "04",
+        "x-pages": [
+          "factory-wechat-onboarding",
+          "factory-wechat-status",
+          "factory-finance-entry"
+        ],
+        "x-idempotent-write": false,
+        "x-errors": [
+          {
+            "http": 500,
+            "code": "DATA_INTEGRITY_ERROR",
+            "reasonCode": "ACCOUNT_CONTEXT_INCONSISTENT"
+          },
+          {
+            "http": 403,
+            "code": "FORBIDDEN",
+            "reasonCode": "CLIENT_TYPE_MISMATCH"
+          },
+          {
+            "http": 503,
+            "code": "SERVICE_UNAVAILABLE",
+            "reasonCode": "DATABASE_UNAVAILABLE"
+          },
+          {
+            "http": 401,
+            "code": "UNAUTHORIZED",
+            "reasonCode": "LOGIN_REQUIRED"
+          },
+          {
+            "http": 405,
+            "code": "METHOD_NOT_ALLOWED",
+            "reasonCode": "METHOD_NOT_ALLOWED"
+          },
+          {
+            "http": 400,
+            "code": "INVALID_ARGUMENT",
+            "reasonCode": "REQUEST_INVALID"
+          },
+          {
+            "http": 404,
+            "code": "NOT_FOUND",
+            "reasonCode": "RESOURCE_NOT_FOUND"
+          },
+          {
+            "http": 503,
+            "code": "SERVICE_UNAVAILABLE",
+            "reasonCode": "SESSION_STORE_UNAVAILABLE"
+          },
+          {
+            "http": 403,
+            "code": "FORBIDDEN",
+            "reasonCode": "SUPPLIER_ROLE_REQUIRED"
+          },
+          {
+            "http": 429,
+            "code": "RATE_LIMITED",
+            "reasonCode": "TOO_MANY_REQUESTS"
+          },
+          {
+            "http": 500,
+            "code": "DATA_INTEGRITY_ERROR",
+            "reasonCode": "TRADE_DATA_INCONSISTENT"
+          },
+          {
+            "http": 500,
+            "code": "INTERNAL_ERROR",
+            "reasonCode": "UNEXPECTED_ERROR"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功；处理中状态不代表资金已完成",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reply_getFactoryWechatForm"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_REQUEST_INVALID"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_LOGIN_REQUIRED"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_CLIENT_TYPE_MISMATCH"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_SUPPLIER_ROLE_REQUIRED"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_RESOURCE_NOT_FOUND"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_METHOD_NOT_ALLOWED"
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "Allow": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_TOO_MANY_REQUESTS"
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]*$"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_ACCOUNT_CONTEXT_INCONSISTENT"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_TRADE_DATA_INCONSISTENT"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_UNEXPECTED_ERROR"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_DATABASE_UNAVAILABLE"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_SESSION_STORE_UNAVAILABLE"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "description": "本厂新进件页面预填；channelConfigured 为本机渠道签名与验签配置检查。旧版本仅传版本的 onboarding 入口保留原语义。"
+      }
+    },
+    "/api/me/factory-wechat-account/banks": {
+      "get": {
+        "operationId": "getFactoryWechatBanks",
+        "summary": "读取微信对公银行目录",
+        "security": [
+          {
+            "MiniBearer": []
+          }
+        ],
+        "parameters": [],
+        "x-role": "supplier",
+        "x-permission": null,
+        "x-source": "04",
+        "x-pages": [
+          "factory-wechat-onboarding",
+          "factory-wechat-status",
+          "factory-finance-entry"
+        ],
+        "x-idempotent-write": false,
+        "x-errors": [
+          {
+            "http": 500,
+            "code": "DATA_INTEGRITY_ERROR",
+            "reasonCode": "ACCOUNT_CONTEXT_INCONSISTENT"
+          },
+          {
+            "http": 403,
+            "code": "FORBIDDEN",
+            "reasonCode": "CLIENT_TYPE_MISMATCH"
+          },
+          {
+            "http": 503,
+            "code": "SERVICE_UNAVAILABLE",
+            "reasonCode": "DATABASE_UNAVAILABLE"
+          },
+          {
+            "http": 401,
+            "code": "UNAUTHORIZED",
+            "reasonCode": "LOGIN_REQUIRED"
+          },
+          {
+            "http": 405,
+            "code": "METHOD_NOT_ALLOWED",
+            "reasonCode": "METHOD_NOT_ALLOWED"
+          },
+          {
+            "http": 400,
+            "code": "INVALID_ARGUMENT",
+            "reasonCode": "REQUEST_INVALID"
+          },
+          {
+            "http": 404,
+            "code": "NOT_FOUND",
+            "reasonCode": "RESOURCE_NOT_FOUND"
+          },
+          {
+            "http": 503,
+            "code": "SERVICE_UNAVAILABLE",
+            "reasonCode": "SESSION_STORE_UNAVAILABLE"
+          },
+          {
+            "http": 403,
+            "code": "FORBIDDEN",
+            "reasonCode": "SUPPLIER_ROLE_REQUIRED"
+          },
+          {
+            "http": 429,
+            "code": "RATE_LIMITED",
+            "reasonCode": "TOO_MANY_REQUESTS"
+          },
+          {
+            "http": 500,
+            "code": "DATA_INTEGRITY_ERROR",
+            "reasonCode": "TRADE_DATA_INCONSISTENT"
+          },
+          {
+            "http": 500,
+            "code": "INTERNAL_ERROR",
+            "reasonCode": "UNEXPECTED_ERROR"
+          },
+          {
+            "http": 503,
+            "code": "SERVICE_UNAVAILABLE",
+            "reasonCode": "PAYMENT_CHANNEL_NOT_READY"
+          },
+          {
+            "http": 503,
+            "code": "SERVICE_UNAVAILABLE",
+            "reasonCode": "PAYMENT_CHANNEL_UNAVAILABLE"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功；处理中状态不代表资金已完成",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reply_getFactoryWechatBanks"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_REQUEST_INVALID"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_LOGIN_REQUIRED"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_CLIENT_TYPE_MISMATCH"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_SUPPLIER_ROLE_REQUIRED"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_RESOURCE_NOT_FOUND"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_METHOD_NOT_ALLOWED"
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "Allow": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_TOO_MANY_REQUESTS"
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]*$"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_ACCOUNT_CONTEXT_INCONSISTENT"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_TRADE_DATA_INCONSISTENT"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_UNEXPECTED_ERROR"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_DATABASE_UNAVAILABLE"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_SESSION_STORE_UNAVAILABLE"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_PAYMENT_CHANNEL_NOT_READY"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_PAYMENT_CHANNEL_UNAVAILABLE"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/factory-wechat-account/provinces": {
+      "get": {
+        "operationId": "getFactoryWechatProvinces",
+        "summary": "查询微信开户省份",
+        "security": [
+          {
+            "MiniBearer": []
+          }
+        ],
+        "parameters": [],
+        "x-role": "supplier",
+        "x-permission": null,
+        "x-source": "04",
+        "x-pages": [
+          "factory-wechat-onboarding",
+          "factory-wechat-status",
+          "factory-finance-entry"
+        ],
+        "x-idempotent-write": false,
+        "x-errors": [
+          {
+            "http": 500,
+            "code": "DATA_INTEGRITY_ERROR",
+            "reasonCode": "ACCOUNT_CONTEXT_INCONSISTENT"
+          },
+          {
+            "http": 403,
+            "code": "FORBIDDEN",
+            "reasonCode": "CLIENT_TYPE_MISMATCH"
+          },
+          {
+            "http": 503,
+            "code": "SERVICE_UNAVAILABLE",
+            "reasonCode": "DATABASE_UNAVAILABLE"
+          },
+          {
+            "http": 401,
+            "code": "UNAUTHORIZED",
+            "reasonCode": "LOGIN_REQUIRED"
+          },
+          {
+            "http": 405,
+            "code": "METHOD_NOT_ALLOWED",
+            "reasonCode": "METHOD_NOT_ALLOWED"
+          },
+          {
+            "http": 400,
+            "code": "INVALID_ARGUMENT",
+            "reasonCode": "REQUEST_INVALID"
+          },
+          {
+            "http": 404,
+            "code": "NOT_FOUND",
+            "reasonCode": "RESOURCE_NOT_FOUND"
+          },
+          {
+            "http": 503,
+            "code": "SERVICE_UNAVAILABLE",
+            "reasonCode": "SESSION_STORE_UNAVAILABLE"
+          },
+          {
+            "http": 403,
+            "code": "FORBIDDEN",
+            "reasonCode": "SUPPLIER_ROLE_REQUIRED"
+          },
+          {
+            "http": 429,
+            "code": "RATE_LIMITED",
+            "reasonCode": "TOO_MANY_REQUESTS"
+          },
+          {
+            "http": 500,
+            "code": "DATA_INTEGRITY_ERROR",
+            "reasonCode": "TRADE_DATA_INCONSISTENT"
+          },
+          {
+            "http": 500,
+            "code": "INTERNAL_ERROR",
+            "reasonCode": "UNEXPECTED_ERROR"
+          },
+          {
+            "http": 503,
+            "code": "SERVICE_UNAVAILABLE",
+            "reasonCode": "PAYMENT_CHANNEL_NOT_READY"
+          },
+          {
+            "http": 503,
+            "code": "SERVICE_UNAVAILABLE",
+            "reasonCode": "PAYMENT_CHANNEL_UNAVAILABLE"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功；处理中状态不代表资金已完成",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reply_getFactoryWechatProvinces"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_REQUEST_INVALID"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_LOGIN_REQUIRED"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_CLIENT_TYPE_MISMATCH"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_SUPPLIER_ROLE_REQUIRED"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_RESOURCE_NOT_FOUND"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_METHOD_NOT_ALLOWED"
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "Allow": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_TOO_MANY_REQUESTS"
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]*$"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_ACCOUNT_CONTEXT_INCONSISTENT"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_TRADE_DATA_INCONSISTENT"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_UNEXPECTED_ERROR"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_DATABASE_UNAVAILABLE"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_SESSION_STORE_UNAVAILABLE"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_PAYMENT_CHANNEL_NOT_READY"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_PAYMENT_CHANNEL_UNAVAILABLE"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/factory-wechat-account/cities": {
+      "get": {
+        "operationId": "getFactoryWechatCities",
+        "summary": "按省查询微信开户城市",
+        "security": [
+          {
+            "MiniBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "provinceCode",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 32,
+              "pattern": "^[0-9]+$"
+            }
+          }
+        ],
+        "x-role": "supplier",
+        "x-permission": null,
+        "x-source": "04",
+        "x-pages": [
+          "factory-wechat-onboarding",
+          "factory-wechat-status",
+          "factory-finance-entry"
+        ],
+        "x-idempotent-write": false,
+        "x-errors": [
+          {
+            "http": 500,
+            "code": "DATA_INTEGRITY_ERROR",
+            "reasonCode": "ACCOUNT_CONTEXT_INCONSISTENT"
+          },
+          {
+            "http": 403,
+            "code": "FORBIDDEN",
+            "reasonCode": "CLIENT_TYPE_MISMATCH"
+          },
+          {
+            "http": 503,
+            "code": "SERVICE_UNAVAILABLE",
+            "reasonCode": "DATABASE_UNAVAILABLE"
+          },
+          {
+            "http": 401,
+            "code": "UNAUTHORIZED",
+            "reasonCode": "LOGIN_REQUIRED"
+          },
+          {
+            "http": 405,
+            "code": "METHOD_NOT_ALLOWED",
+            "reasonCode": "METHOD_NOT_ALLOWED"
+          },
+          {
+            "http": 400,
+            "code": "INVALID_ARGUMENT",
+            "reasonCode": "REQUEST_INVALID"
+          },
+          {
+            "http": 404,
+            "code": "NOT_FOUND",
+            "reasonCode": "RESOURCE_NOT_FOUND"
+          },
+          {
+            "http": 503,
+            "code": "SERVICE_UNAVAILABLE",
+            "reasonCode": "SESSION_STORE_UNAVAILABLE"
+          },
+          {
+            "http": 403,
+            "code": "FORBIDDEN",
+            "reasonCode": "SUPPLIER_ROLE_REQUIRED"
+          },
+          {
+            "http": 429,
+            "code": "RATE_LIMITED",
+            "reasonCode": "TOO_MANY_REQUESTS"
+          },
+          {
+            "http": 500,
+            "code": "DATA_INTEGRITY_ERROR",
+            "reasonCode": "TRADE_DATA_INCONSISTENT"
+          },
+          {
+            "http": 500,
+            "code": "INTERNAL_ERROR",
+            "reasonCode": "UNEXPECTED_ERROR"
+          },
+          {
+            "http": 503,
+            "code": "SERVICE_UNAVAILABLE",
+            "reasonCode": "PAYMENT_CHANNEL_NOT_READY"
+          },
+          {
+            "http": 503,
+            "code": "SERVICE_UNAVAILABLE",
+            "reasonCode": "PAYMENT_CHANNEL_UNAVAILABLE"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功；处理中状态不代表资金已完成",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reply_getFactoryWechatCities"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_REQUEST_INVALID"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_LOGIN_REQUIRED"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_CLIENT_TYPE_MISMATCH"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_SUPPLIER_ROLE_REQUIRED"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_RESOURCE_NOT_FOUND"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_METHOD_NOT_ALLOWED"
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "Allow": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_TOO_MANY_REQUESTS"
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]*$"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_ACCOUNT_CONTEXT_INCONSISTENT"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_TRADE_DATA_INCONSISTENT"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_UNEXPECTED_ERROR"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_DATABASE_UNAVAILABLE"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_SESSION_STORE_UNAVAILABLE"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_PAYMENT_CHANNEL_NOT_READY"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_PAYMENT_CHANNEL_UNAVAILABLE"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/factory-wechat-account/branches": {
+      "get": {
+        "operationId": "getFactoryWechatBranches",
+        "summary": "按银行和城市查询微信支行",
+        "security": [
+          {
+            "MiniBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "bankCode",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 32,
+              "pattern": "^[0-9]+$"
+            }
+          },
+          {
+            "name": "cityCode",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 32,
+              "pattern": "^[0-9]+$"
+            }
+          }
+        ],
+        "x-role": "supplier",
+        "x-permission": null,
+        "x-source": "04",
+        "x-pages": [
+          "factory-wechat-onboarding",
+          "factory-wechat-status",
+          "factory-finance-entry"
+        ],
+        "x-idempotent-write": false,
+        "x-errors": [
+          {
+            "http": 500,
+            "code": "DATA_INTEGRITY_ERROR",
+            "reasonCode": "ACCOUNT_CONTEXT_INCONSISTENT"
+          },
+          {
+            "http": 403,
+            "code": "FORBIDDEN",
+            "reasonCode": "CLIENT_TYPE_MISMATCH"
+          },
+          {
+            "http": 503,
+            "code": "SERVICE_UNAVAILABLE",
+            "reasonCode": "DATABASE_UNAVAILABLE"
+          },
+          {
+            "http": 401,
+            "code": "UNAUTHORIZED",
+            "reasonCode": "LOGIN_REQUIRED"
+          },
+          {
+            "http": 405,
+            "code": "METHOD_NOT_ALLOWED",
+            "reasonCode": "METHOD_NOT_ALLOWED"
+          },
+          {
+            "http": 400,
+            "code": "INVALID_ARGUMENT",
+            "reasonCode": "REQUEST_INVALID"
+          },
+          {
+            "http": 404,
+            "code": "NOT_FOUND",
+            "reasonCode": "RESOURCE_NOT_FOUND"
+          },
+          {
+            "http": 503,
+            "code": "SERVICE_UNAVAILABLE",
+            "reasonCode": "SESSION_STORE_UNAVAILABLE"
+          },
+          {
+            "http": 403,
+            "code": "FORBIDDEN",
+            "reasonCode": "SUPPLIER_ROLE_REQUIRED"
+          },
+          {
+            "http": 429,
+            "code": "RATE_LIMITED",
+            "reasonCode": "TOO_MANY_REQUESTS"
+          },
+          {
+            "http": 500,
+            "code": "DATA_INTEGRITY_ERROR",
+            "reasonCode": "TRADE_DATA_INCONSISTENT"
+          },
+          {
+            "http": 500,
+            "code": "INTERNAL_ERROR",
+            "reasonCode": "UNEXPECTED_ERROR"
+          },
+          {
+            "http": 503,
+            "code": "SERVICE_UNAVAILABLE",
+            "reasonCode": "PAYMENT_CHANNEL_NOT_READY"
+          },
+          {
+            "http": 503,
+            "code": "SERVICE_UNAVAILABLE",
+            "reasonCode": "PAYMENT_CHANNEL_UNAVAILABLE"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功；处理中状态不代表资金已完成",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reply_getFactoryWechatBranches"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_REQUEST_INVALID"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_LOGIN_REQUIRED"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_CLIENT_TYPE_MISMATCH"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_SUPPLIER_ROLE_REQUIRED"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_RESOURCE_NOT_FOUND"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_METHOD_NOT_ALLOWED"
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "Allow": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_TOO_MANY_REQUESTS"
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]*$"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_ACCOUNT_CONTEXT_INCONSISTENT"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_TRADE_DATA_INCONSISTENT"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_UNEXPECTED_ERROR"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_DATABASE_UNAVAILABLE"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_SESSION_STORE_UNAVAILABLE"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_PAYMENT_CHANNEL_NOT_READY"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_PAYMENT_CHANNEL_UNAVAILABLE"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/factory-wechat-account/media": {
+      "post": {
+        "operationId": "relayFactoryWechatMedia",
+        "summary": "中转 JPEG / PNG，返回一小时有效的本厂用途引用",
+        "security": [
+          {
+            "MiniBearer": []
+          }
+        ],
+        "parameters": [],
+        "x-role": "supplier",
+        "x-permission": null,
+        "x-source": "04",
+        "x-pages": [
+          "factory-wechat-onboarding"
+        ],
+        "x-idempotent-write": false,
+        "x-errors": [
+          {
+            "http": 403,
+            "code": "FORBIDDEN",
+            "reasonCode": "ACCOUNT_ACTION_RESTRICTED"
+          },
+          {
+            "http": 500,
+            "code": "DATA_INTEGRITY_ERROR",
+            "reasonCode": "ACCOUNT_CONTEXT_INCONSISTENT"
+          },
+          {
+            "http": 409,
+            "code": "STATE_CONFLICT",
+            "reasonCode": "CHANNEL_IDENTITY_MISMATCH"
+          },
+          {
+            "http": 403,
+            "code": "FORBIDDEN",
+            "reasonCode": "CLIENT_TYPE_MISMATCH"
+          },
+          {
+            "http": 415,
+            "code": "UNSUPPORTED_MEDIA_TYPE",
+            "reasonCode": "CONTENT_TYPE_UNSUPPORTED"
+          },
+          {
+            "http": 503,
+            "code": "SERVICE_UNAVAILABLE",
+            "reasonCode": "DATABASE_UNAVAILABLE"
+          },
+          {
+            "http": 409,
+            "code": "STATE_CONFLICT",
+            "reasonCode": "IDEMPOTENCY_KEY_REUSED"
+          },
+          {
+            "http": 401,
+            "code": "UNAUTHORIZED",
+            "reasonCode": "LOGIN_REQUIRED"
+          },
+          {
+            "http": 503,
+            "code": "SERVICE_UNAVAILABLE",
+            "reasonCode": "MERCHANT_ONBOARDING_NOT_READY"
+          },
+          {
+            "http": 405,
+            "code": "METHOD_NOT_ALLOWED",
+            "reasonCode": "METHOD_NOT_ALLOWED"
+          },
+          {
+            "http": 413,
+            "code": "PAYLOAD_TOO_LARGE",
+            "reasonCode": "PAYLOAD_TOO_LARGE"
+          },
+          {
+            "http": 503,
+            "code": "SERVICE_UNAVAILABLE",
+            "reasonCode": "PAYMENT_CHANNEL_UNAVAILABLE"
+          },
+          {
+            "http": 400,
+            "code": "INVALID_ARGUMENT",
+            "reasonCode": "REQUEST_INVALID"
+          },
+          {
+            "http": 404,
+            "code": "NOT_FOUND",
+            "reasonCode": "RESOURCE_NOT_FOUND"
+          },
+          {
+            "http": 503,
+            "code": "SERVICE_UNAVAILABLE",
+            "reasonCode": "SESSION_STORE_UNAVAILABLE"
+          },
+          {
+            "http": 403,
+            "code": "FORBIDDEN",
+            "reasonCode": "SUPPLIER_ROLE_REQUIRED"
+          },
+          {
+            "http": 429,
+            "code": "RATE_LIMITED",
+            "reasonCode": "TOO_MANY_REQUESTS"
+          },
+          {
+            "http": 500,
+            "code": "DATA_INTEGRITY_ERROR",
+            "reasonCode": "TRADE_DATA_INCONSISTENT"
+          },
+          {
+            "http": 500,
+            "code": "INTERNAL_ERROR",
+            "reasonCode": "UNEXPECTED_ERROR"
+          },
+          {
+            "http": 409,
+            "code": "STATE_CONFLICT",
+            "reasonCode": "VERSION_CONFLICT"
+          },
+          {
+            "http": 503,
+            "code": "SERVICE_UNAVAILABLE",
+            "reasonCode": "PAYMENT_CHANNEL_NOT_READY"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功；处理中状态不代表资金已完成",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reply_relayFactoryWechatMedia"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_REQUEST_INVALID"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_LOGIN_REQUIRED"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_ACCOUNT_ACTION_RESTRICTED"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_CLIENT_TYPE_MISMATCH"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_SUPPLIER_ROLE_REQUIRED"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_RESOURCE_NOT_FOUND"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_METHOD_NOT_ALLOWED"
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "Allow": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_CHANNEL_IDENTITY_MISMATCH"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_IDEMPOTENCY_KEY_REUSED"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_VERSION_CONFLICT"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_PAYLOAD_TOO_LARGE"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_CONTENT_TYPE_UNSUPPORTED"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_TOO_MANY_REQUESTS"
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]*$"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_ACCOUNT_CONTEXT_INCONSISTENT"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_TRADE_DATA_INCONSISTENT"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_UNEXPECTED_ERROR"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_DATABASE_UNAVAILABLE"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_MERCHANT_ONBOARDING_NOT_READY"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_PAYMENT_CHANNEL_UNAVAILABLE"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_SESSION_STORE_UNAVAILABLE"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_PAYMENT_CHANNEL_NOT_READY"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WxRelay"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/factory-wechat-account/applications": {
+      "post": {
+        "operationId": "submitFactoryWechatApplication",
+        "summary": "首次进件或驳回后重新提交；先记录原业务号，再中转",
+        "security": [
+          {
+            "MiniBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/RequestId"
+            }
+          }
+        ],
+        "x-role": "supplier",
+        "x-permission": null,
+        "x-source": "04",
+        "x-pages": [
+          "factory-wechat-onboarding"
+        ],
+        "x-idempotent-write": true,
+        "x-errors": [
+          {
+            "http": 403,
+            "code": "FORBIDDEN",
+            "reasonCode": "ACCOUNT_ACTION_RESTRICTED"
+          },
+          {
+            "http": 500,
+            "code": "DATA_INTEGRITY_ERROR",
+            "reasonCode": "ACCOUNT_CONTEXT_INCONSISTENT"
+          },
+          {
+            "http": 409,
+            "code": "STATE_CONFLICT",
+            "reasonCode": "CHANNEL_IDENTITY_MISMATCH"
+          },
+          {
+            "http": 403,
+            "code": "FORBIDDEN",
+            "reasonCode": "CLIENT_TYPE_MISMATCH"
+          },
+          {
+            "http": 415,
+            "code": "UNSUPPORTED_MEDIA_TYPE",
+            "reasonCode": "CONTENT_TYPE_UNSUPPORTED"
+          },
+          {
+            "http": 503,
+            "code": "SERVICE_UNAVAILABLE",
+            "reasonCode": "DATABASE_UNAVAILABLE"
+          },
+          {
+            "http": 409,
+            "code": "STATE_CONFLICT",
+            "reasonCode": "IDEMPOTENCY_KEY_REUSED"
+          },
+          {
+            "http": 401,
+            "code": "UNAUTHORIZED",
+            "reasonCode": "LOGIN_REQUIRED"
+          },
+          {
+            "http": 503,
+            "code": "SERVICE_UNAVAILABLE",
+            "reasonCode": "MERCHANT_ONBOARDING_NOT_READY"
+          },
+          {
+            "http": 405,
+            "code": "METHOD_NOT_ALLOWED",
+            "reasonCode": "METHOD_NOT_ALLOWED"
+          },
+          {
+            "http": 413,
+            "code": "PAYLOAD_TOO_LARGE",
+            "reasonCode": "PAYLOAD_TOO_LARGE"
+          },
+          {
+            "http": 503,
+            "code": "SERVICE_UNAVAILABLE",
+            "reasonCode": "PAYMENT_CHANNEL_UNAVAILABLE"
+          },
+          {
+            "http": 400,
+            "code": "INVALID_ARGUMENT",
+            "reasonCode": "REQUEST_INVALID"
+          },
+          {
+            "http": 404,
+            "code": "NOT_FOUND",
+            "reasonCode": "RESOURCE_NOT_FOUND"
+          },
+          {
+            "http": 503,
+            "code": "SERVICE_UNAVAILABLE",
+            "reasonCode": "SESSION_STORE_UNAVAILABLE"
+          },
+          {
+            "http": 403,
+            "code": "FORBIDDEN",
+            "reasonCode": "SUPPLIER_ROLE_REQUIRED"
+          },
+          {
+            "http": 429,
+            "code": "RATE_LIMITED",
+            "reasonCode": "TOO_MANY_REQUESTS"
+          },
+          {
+            "http": 500,
+            "code": "DATA_INTEGRITY_ERROR",
+            "reasonCode": "TRADE_DATA_INCONSISTENT"
+          },
+          {
+            "http": 500,
+            "code": "INTERNAL_ERROR",
+            "reasonCode": "UNEXPECTED_ERROR"
+          },
+          {
+            "http": 409,
+            "code": "STATE_CONFLICT",
+            "reasonCode": "VERSION_CONFLICT"
+          },
+          {
+            "http": 503,
+            "code": "SERVICE_UNAVAILABLE",
+            "reasonCode": "PAYMENT_CHANNEL_NOT_READY"
+          },
+          {
+            "http": 409,
+            "code": "STATE_CONFLICT",
+            "reasonCode": "MERCHANT_SUBMISSION_PENDING"
+          },
+          {
+            "http": 503,
+            "code": "SERVICE_UNAVAILABLE",
+            "reasonCode": "OBJECT_STORAGE_UNAVAILABLE"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功；处理中状态不代表资金已完成",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reply_submitFactoryWechatApplication"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_REQUEST_INVALID"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_LOGIN_REQUIRED"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_ACCOUNT_ACTION_RESTRICTED"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_CLIENT_TYPE_MISMATCH"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_SUPPLIER_ROLE_REQUIRED"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_RESOURCE_NOT_FOUND"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_METHOD_NOT_ALLOWED"
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "Allow": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_CHANNEL_IDENTITY_MISMATCH"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_IDEMPOTENCY_KEY_REUSED"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_VERSION_CONFLICT"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_MERCHANT_SUBMISSION_PENDING"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_PAYLOAD_TOO_LARGE"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_CONTENT_TYPE_UNSUPPORTED"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_TOO_MANY_REQUESTS"
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]*$"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_ACCOUNT_CONTEXT_INCONSISTENT"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_TRADE_DATA_INCONSISTENT"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_UNEXPECTED_ERROR"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_DATABASE_UNAVAILABLE"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_MERCHANT_ONBOARDING_NOT_READY"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_PAYMENT_CHANNEL_UNAVAILABLE"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_SESSION_STORE_UNAVAILABLE"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_PAYMENT_CHANNEL_NOT_READY"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_OBJECT_STORAGE_UNAVAILABLE"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WxApplication"
+              }
+            }
+          }
+        },
+        "description": "首次提交或驳回补件，Idempotency-Key 为同一意图保持不变。提交中断后先同步原申请。证件仅使用本厂本用途 media 引用。"
+      }
+    },
+    "/api/me/factory-wechat-account/progress": {
+      "get": {
+        "operationId": "getFactoryWechatProgress",
+        "summary": "按本人原申请取得微信实时回执",
+        "security": [
+          {
+            "MiniBearer": []
+          }
+        ],
+        "parameters": [],
+        "x-role": "supplier",
+        "x-permission": null,
+        "x-source": "04",
+        "x-pages": [
+          "factory-wechat-onboarding",
+          "factory-wechat-status",
+          "factory-finance-entry"
+        ],
+        "x-idempotent-write": false,
+        "x-errors": [
+          {
+            "http": 500,
+            "code": "DATA_INTEGRITY_ERROR",
+            "reasonCode": "ACCOUNT_CONTEXT_INCONSISTENT"
+          },
+          {
+            "http": 403,
+            "code": "FORBIDDEN",
+            "reasonCode": "CLIENT_TYPE_MISMATCH"
+          },
+          {
+            "http": 503,
+            "code": "SERVICE_UNAVAILABLE",
+            "reasonCode": "DATABASE_UNAVAILABLE"
+          },
+          {
+            "http": 401,
+            "code": "UNAUTHORIZED",
+            "reasonCode": "LOGIN_REQUIRED"
+          },
+          {
+            "http": 405,
+            "code": "METHOD_NOT_ALLOWED",
+            "reasonCode": "METHOD_NOT_ALLOWED"
+          },
+          {
+            "http": 400,
+            "code": "INVALID_ARGUMENT",
+            "reasonCode": "REQUEST_INVALID"
+          },
+          {
+            "http": 404,
+            "code": "NOT_FOUND",
+            "reasonCode": "RESOURCE_NOT_FOUND"
+          },
+          {
+            "http": 503,
+            "code": "SERVICE_UNAVAILABLE",
+            "reasonCode": "SESSION_STORE_UNAVAILABLE"
+          },
+          {
+            "http": 403,
+            "code": "FORBIDDEN",
+            "reasonCode": "SUPPLIER_ROLE_REQUIRED"
+          },
+          {
+            "http": 429,
+            "code": "RATE_LIMITED",
+            "reasonCode": "TOO_MANY_REQUESTS"
+          },
+          {
+            "http": 500,
+            "code": "DATA_INTEGRITY_ERROR",
+            "reasonCode": "TRADE_DATA_INCONSISTENT"
+          },
+          {
+            "http": 500,
+            "code": "INTERNAL_ERROR",
+            "reasonCode": "UNEXPECTED_ERROR"
+          },
+          {
+            "http": 503,
+            "code": "SERVICE_UNAVAILABLE",
+            "reasonCode": "PAYMENT_CHANNEL_NOT_READY"
+          },
+          {
+            "http": 503,
+            "code": "SERVICE_UNAVAILABLE",
+            "reasonCode": "PAYMENT_CHANNEL_UNAVAILABLE"
+          },
+          {
+            "http": 404,
+            "code": "NOT_FOUND",
+            "reasonCode": "MERCHANT_APPLICATION_NOT_FOUND"
+          },
+          {
+            "http": 409,
+            "code": "STATE_CONFLICT",
+            "reasonCode": "CHANNEL_IDENTITY_MISMATCH"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功；处理中状态不代表资金已完成",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reply_getFactoryWechatProgress"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_REQUEST_INVALID"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_LOGIN_REQUIRED"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_CLIENT_TYPE_MISMATCH"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_SUPPLIER_ROLE_REQUIRED"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_RESOURCE_NOT_FOUND"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_MERCHANT_APPLICATION_NOT_FOUND"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_METHOD_NOT_ALLOWED"
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "Allow": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_TOO_MANY_REQUESTS"
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]*$"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_ACCOUNT_CONTEXT_INCONSISTENT"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_TRADE_DATA_INCONSISTENT"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_UNEXPECTED_ERROR"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_DATABASE_UNAVAILABLE"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_SESSION_STORE_UNAVAILABLE"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_PAYMENT_CHANNEL_NOT_READY"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_PAYMENT_CHANNEL_UNAVAILABLE"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STATE_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_CHANNEL_IDENTITY_MISMATCH"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "description": "实时读取本厂原申请、各项驳回原因和微信返回的扫码或汇款指引；页面先 POST sync 更新账户状态。"
+      }
     }
   },
   "components": {
@@ -14089,10 +16422,14 @@
           "url": {
             "type": "string",
             "format": "uri",
-            "maxLength": 4096
+            "maxLength": 4096,
+            "pattern": "^https://"
           },
-          "expiresAt": {
-            "$ref": "#/components/schemas/Time"
+          "thumbnailUrl": {
+            "type": "string",
+            "format": "uri",
+            "maxLength": 4096,
+            "pattern": "^https://"
           },
           "cacheKey": {
             "type": "string",
@@ -14103,9 +16440,10 @@
         },
         "required": [
           "url",
-          "expiresAt",
+          "thumbnailUrl",
           "cacheKey"
-        ]
+        ],
+        "description": "已发布道具的不可变展示副本；缩略图与大图可通过 HTTPS 匿名访问，换图后地址变更。"
       },
       "DeliveryChoice": {
         "type": "object",
@@ -20112,6 +22450,823 @@
         "required": [
           "code",
           "message"
+        ]
+      },
+      "WxForm": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "factoryName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "creditCode": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
+          },
+          "address": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "profileVersion": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "hasLicense": {
+            "type": "boolean"
+          },
+          "channelConfigured": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "factoryName",
+          "creditCode",
+          "address",
+          "profileVersion",
+          "hasLicense",
+          "channelConfigured"
+        ]
+      },
+      "WxBank": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32,
+            "pattern": "^[0-9]+$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "accountBank": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "needBankBranch": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "accountBank",
+          "needBankBranch"
+        ]
+      },
+      "WxOption": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32,
+            "pattern": "^[0-9]+$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ]
+      },
+      "WxRelay": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "legal-front",
+              "legal-back",
+              "agent-front",
+              "agent-back",
+              "license"
+            ]
+          },
+          "imageBase64": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2796204
+          }
+        },
+        "required": [
+          "purpose",
+          "imageBase64"
+        ]
+      },
+      "WxMaterial": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "reference": {
+            "$ref": "#/components/schemas/Id"
+          }
+        },
+        "required": [
+          "reference"
+        ]
+      },
+      "WxPerson": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "number": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 18,
+            "pattern": "^[0-9]{17}[0-9X]$"
+          },
+          "front": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "back": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "begin": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10
+          },
+          "end": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10
+          }
+        },
+        "required": [
+          "name",
+          "number",
+          "front",
+          "back",
+          "begin",
+          "end"
+        ]
+      },
+      "WxApplication": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "expectedVersion": {
+            "$ref": "#/components/schemas/Version"
+          },
+          "profileVersion": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "companyName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "registeredAddress": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "licenseReference": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Id"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "storeUrl": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "shortName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "legalSoleOwner": {
+            "const": true
+          },
+          "legal": {
+            "$ref": "#/components/schemas/WxPerson"
+          },
+          "signerRole": {
+            "type": "string",
+            "enum": [
+              "legal",
+              "agent"
+            ]
+          },
+          "agent": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/WxPerson"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "phone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 11,
+            "pattern": "^1[3-9][0-9]{9}$"
+          },
+          "bankCode": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32,
+            "pattern": "^[0-9]+$"
+          },
+          "provinceCode": {
+            "oneOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 32,
+                "pattern": "^[0-9]+$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cityCode": {
+            "oneOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 32,
+                "pattern": "^[0-9]+$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "branchCode": {
+            "oneOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 32,
+                "pattern": "^[0-9]+$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "accountNumber": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[0-9]{4,128}$"
+          }
+        },
+        "required": [
+          "expectedVersion",
+          "profileVersion",
+          "companyName",
+          "registeredAddress",
+          "storeUrl",
+          "shortName",
+          "legalSoleOwner",
+          "legal",
+          "signerRole",
+          "phone",
+          "bankCode",
+          "accountNumber"
+        ]
+      },
+      "WxIssue": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "field": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          }
+        },
+        "required": [
+          "field",
+          "reason"
+        ]
+      },
+      "WxRemittance": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "payerName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "payerAccount": {
+            "oneOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "amountFen": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "recipientName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "recipientAccount": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "recipientBank": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "city": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "remark": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "deadline": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "payerName",
+          "payerAccount",
+          "amountFen",
+          "recipientName",
+          "recipientAccount",
+          "recipientBank",
+          "city",
+          "remark",
+          "deadline"
+        ]
+      },
+      "WxProgress": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "requestNo": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "applymentId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "CHECKING",
+              "ACCOUNT_NEED_VERIFY",
+              "AUDITING",
+              "NEED_SIGN",
+              "FINISH",
+              "REJECTED",
+              "FROZEN",
+              "CANCELED"
+            ]
+          },
+          "signState": {
+            "oneOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "signUrl": {
+            "oneOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "legalValidationUrl": {
+            "oneOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "remittance": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/WxRemittance"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WxIssue"
+            }
+          }
+        },
+        "required": [
+          "requestNo",
+          "applymentId",
+          "state",
+          "signState",
+          "signUrl",
+          "legalValidationUrl",
+          "remittance",
+          "issues"
+        ]
+      },
+      "Reply_getFactoryWechatForm": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "const": "OK"
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "data": {
+            "$ref": "#/components/schemas/WxForm"
+          },
+          "traceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "data",
+          "traceId"
+        ]
+      },
+      "Reply_getFactoryWechatBanks": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "const": "OK"
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WxBank"
+            }
+          },
+          "traceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "data",
+          "traceId"
+        ]
+      },
+      "Reply_getFactoryWechatProvinces": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "const": "OK"
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WxOption"
+            }
+          },
+          "traceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "data",
+          "traceId"
+        ]
+      },
+      "Reply_getFactoryWechatCities": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "const": "OK"
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WxOption"
+            }
+          },
+          "traceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "data",
+          "traceId"
+        ]
+      },
+      "Reply_getFactoryWechatBranches": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "const": "OK"
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WxOption"
+            }
+          },
+          "traceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "data",
+          "traceId"
+        ]
+      },
+      "Reply_relayFactoryWechatMedia": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "const": "OK"
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "data": {
+            "$ref": "#/components/schemas/WxMaterial"
+          },
+          "traceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "data",
+          "traceId"
+        ]
+      },
+      "Reply_submitFactoryWechatApplication": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "const": "OK"
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "data": {
+            "$ref": "#/components/schemas/MerchantAccount"
+          },
+          "traceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "data",
+          "traceId"
+        ]
+      },
+      "Reply_getFactoryWechatProgress": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "const": "OK"
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "data": {
+            "$ref": "#/components/schemas/WxProgress"
+          },
+          "traceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "data",
+          "traceId"
+        ]
+      },
+      "Error_MERCHANT_APPLICATION_NOT_FOUND": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "const": "NOT_FOUND"
+          },
+          "reasonCode": {
+            "const": "MERCHANT_APPLICATION_NOT_FOUND"
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "data": {
+            "type": "null"
+          },
+          "traceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "code",
+          "reasonCode",
+          "message",
+          "data",
+          "traceId"
+        ]
+      },
+      "Error_MERCHANT_SUBMISSION_PENDING": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "const": "STATE_CONFLICT"
+          },
+          "reasonCode": {
+            "const": "MERCHANT_SUBMISSION_PENDING"
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "data": {
+            "type": "null"
+          },
+          "traceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "code",
+          "reasonCode",
+          "message",
+          "data",
+          "traceId"
+        ]
+      },
+      "Error_OBJECT_STORAGE_UNAVAILABLE": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "const": "SERVICE_UNAVAILABLE"
+          },
+          "reasonCode": {
+            "const": "OBJECT_STORAGE_UNAVAILABLE"
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "data": {
+            "type": "null"
+          },
+          "traceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "code",
+          "reasonCode",
+          "message",
+          "data",
+          "traceId"
         ]
       }
     }

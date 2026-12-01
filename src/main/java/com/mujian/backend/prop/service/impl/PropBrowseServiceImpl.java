@@ -90,7 +90,7 @@ public class PropBrowseServiceImpl implements PropBrowseService {
       }
       optionVOList.add(optionVO);
     }
-    // 封面同路径只签一次，不改变签名期限，不生成工厂头像签名。
+    // 一次组装同版本的公开封面。
     Map<String, PublicImageViewVO> publicImageViewVOMap = new HashMap<>();
     List<PropCardVO> propCardVOList = new ArrayList<>();
     for (PropBrowseProjection propBrowseProjection : propBrowseProjectionList) {
@@ -147,7 +147,7 @@ public class PropBrowseServiceImpl implements PropBrowseService {
       }
       optionVOList.add(optionVO);
     }
-    // 封面同路径只签一次，不改变签名期限，不生成工厂头像签名。
+    // 一次组装同版本的公开封面。
     Map<String, PublicImageViewVO> publicImageViewVOMap = new HashMap<>();
     List<PropCardVO> propCardVOList = new ArrayList<>();
     for (PropBrowseProjection propBrowseProjection : propBrowseProjectionList) {
@@ -217,7 +217,7 @@ public class PropBrowseServiceImpl implements PropBrowseService {
       }
       optionVOList.add(optionVO);
     }
-    // 封面同路径只签一次，不改变签名期限，不生成工厂头像签名。
+    // 一次组装同版本的公开封面。
     Map<String, PublicImageViewVO> publicImageViewVOMap = new HashMap<>();
     List<PropCardVO> propCardVOList = new ArrayList<>();
     for (PropBrowseProjection propBrowseProjection : propBrowseProjectionList) {

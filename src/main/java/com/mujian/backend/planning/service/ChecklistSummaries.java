@@ -1,9 +1,11 @@
 package com.mujian.backend.planning.service;
 
+import com.mujian.backend.planning.projection.ChecklistItemBudgetProjection;
+import com.mujian.backend.planning.projection.ChecklistSummaryProjection;
 import static com.mujian.backend.common.support.D2Values.*;
 import static com.mujian.backend.planning.utils.PlanningValues.*;
 
-import com.mujian.backend.planning.domain.*;
+import com.mujian.backend.planning.domain.SnapshotV1;
 import com.mujian.backend.planning.mapper.ChecklistMapper;
 import com.mujian.backend.planning.vo.PlanningViews.ChecklistSummary;
 import java.math.BigInteger;
@@ -23,67 +25,59 @@ public class ChecklistSummaries {
   }
 
   /** 批量组装清单摘要，避免逐清单读成员。 */
-  public List<ChecklistSummary> summaries(List<RentalChecklistDO> rentalChecklistDOListRoots) {
+  public List<ChecklistSummary> summaries(List<ChecklistSummaryProjection> checklists) {
     List<String> ids = new ArrayList<>();
-    for (RentalChecklistDO rentalChecklistDOInitial : rentalChecklistDOListRoots)
-      ids.add(rentalChecklistDOInitial.id());
-    Map<String, List<RentalChecklistItemDO>> rentalChecklistItemDOListMapGroups = new HashMap<>();
-    if (!ids.isEmpty())
-      for (RentalChecklistItemDO rentalChecklistItemDO :
-          checklistMapper.selectChecklistItemsByChecklistIds(ids)) {
-        List<RentalChecklistItemDO> rentalChecklistItemDOListValues =
-            rentalChecklistItemDOListMapGroups.get(rentalChecklistItemDO.checklistId());
-        if (rentalChecklistItemDOListValues == null) {
-          rentalChecklistItemDOListValues = new ArrayList<>();
-          rentalChecklistItemDOListMapGroups.put(
-              rentalChecklistItemDO.checklistId(), rentalChecklistItemDOListValues);
+    for (ChecklistSummaryProjection checklist : checklists) ids.add(checklist.id());
+    Map<String, List<ChecklistItemBudgetProjection>> itemsByChecklist = new HashMap<>();
+    if (!ids.isEmpty()) {
+      for (ChecklistItemBudgetProjection item :
+          checklistMapper.selectChecklistBudgetItemsByIds(ids)) {
+        List<ChecklistItemBudgetProjection> items = itemsByChecklist.get(item.checklistId());
+        if (items == null) {
+          items = new ArrayList<>();
+          itemsByChecklist.put(item.checklistId(), items);
         }
-        rentalChecklistItemDOListValues.add(rentalChecklistItemDO);
+        items.add(item);
       }
-    List<ChecklistSummary> checklistSummaryListResult = new ArrayList<>();
-    for (RentalChecklistDO rentalChecklistDOInitial : rentalChecklistDOListRoots) {
-      List<RentalChecklistItemDO> rentalChecklistItemDOListItems =
-          rentalChecklistItemDOListMapGroups.getOrDefault(rentalChecklistDOInitial.id(), List.of());
-      BigInteger bigIntegerQuantity = BigInteger.ZERO;
+    }
+    List<ChecklistSummary> summaries = new ArrayList<>();
+    for (ChecklistSummaryProjection checklist : checklists) {
+      List<ChecklistItemBudgetProjection> items =
+          itemsByChecklist.getOrDefault(checklist.id(), List.of());
+      BigInteger quantity = BigInteger.ZERO;
       int daily = 0, deposit = 0;
-      for (RentalChecklistItemDO rentalChecklistItemDO : rentalChecklistItemDOListItems) {
+      for (ChecklistItemBudgetProjection item : items) {
         SnapshotV1 snapshotV1 =
-            planningSnapshots.read(
-                rentalChecklistItemDO.skuSnapshotJson(),
-                rentalChecklistItemDO.skuId(),
-                rentalChecklistItemDO.factoryId());
-        bigIntegerQuantity =
-            bigIntegerQuantity.add(BigInteger.valueOf(rentalChecklistItemDO.quantity()));
+            planningSnapshots.read(item.skuSnapshotJson(), item.skuId(), item.factoryId());
+        quantity = quantity.add(BigInteger.valueOf(item.quantity()));
         daily =
             add(
                 daily,
-                multiply(
-                    snapshotV1.prices().dailyRentPriceFen(), rentalChecklistItemDO.quantity(), 1));
+                multiply(snapshotV1.prices().dailyRentPriceFen(), item.quantity(), 1));
         deposit =
             add(
                 deposit,
-                multiply(
-                    snapshotV1.prices().depositAmountFen(), rentalChecklistItemDO.quantity(), 1));
+                multiply(snapshotV1.prices().depositAmountFen(), item.quantity(), 1));
       }
-      checklistSummaryListResult.add(
+      summaries.add(
           new ChecklistSummary(
-              rentalChecklistDOInitial.id(),
-              rentalChecklistDOInitial.checklistName(),
-              rentalChecklistDOInitial.rentalStartDate().toString(),
-              rentalChecklistDOInitial.rentalEndDate().toString(),
-              rentalChecklistDOInitial.rentalDays(),
-              rentalChecklistDOInitial.checklistStatus(),
-              rentalChecklistDOInitial.version(),
-              rentalChecklistDOInitial.sourceType(),
-              rentalChecklistDOInitial.sourceSchemeId(),
-              rentalChecklistDOInitial.currentCheckoutBatchId(),
-              rentalChecklistItemDOListItems.size(),
-              bigIntegerQuantity.toString(),
+              checklist.id(),
+              checklist.checklistName(),
+              checklist.rentalStartDate().toString(),
+              checklist.rentalEndDate().toString(),
+              checklist.rentalDays(),
+              checklist.checklistStatus(),
+              checklist.version(),
+              checklist.sourceType(),
+              checklist.sourceSchemeId(),
+              checklist.currentCheckoutBatchId(),
+              items.size(),
+              quantity.toString(),
               daily,
               deposit,
-              time(rentalChecklistDOInitial.createdAt()),
-              time(rentalChecklistDOInitial.updatedAt())));
+              time(checklist.createdAt()),
+              time(checklist.updatedAt())));
     }
-    return checklistSummaryListResult;
+    return summaries;
   }
 }

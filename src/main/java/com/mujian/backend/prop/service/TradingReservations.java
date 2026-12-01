@@ -135,6 +135,12 @@ public class TradingReservations {
   /** 已有批次按SKU→SN/数量库存根顺序锁定；不重新选SN，也不依当前上架状态抹掉实收。 */
   @Transactional(propagation = Propagation.MANDATORY)
   public List<InventoryReservationDO> lockExisting(String batchId) {
+    return lockExisting(batchId, null);
+  }
+
+  /** 出库时带回已锁定的实物资料，供当前事务校验状态和版本。 */
+  @Transactional(propagation = Propagation.MANDATORY)
+  public List<InventoryReservationDO> lockExisting(String batchId, Map<String, PropSnInstanceDO> lockedInstances) {
     List<InventoryReservationDO> inventoryReservationDOListReservations =
         inventoryReservationMapper.selectReservationsByBatch(batchId);
     Set<String> skuIds = new TreeSet<>(), snIds = new TreeSet<>(), stockIds = new TreeSet<>();
@@ -147,8 +153,11 @@ public class TradingReservations {
     }
     for (String skuId : skuIds)
       if (propSkuMapper.selectPropSku(skuId, true) == null) throw missing();
-    for (String snId : snIds)
-      if (propSnInstanceMapper.selectPropSnInstance(snId, true) == null) throw missing();
+    for (String snId : snIds) {
+      PropSnInstanceDO instance = propSnInstanceMapper.selectPropSnInstance(snId, true);
+      if (instance == null) throw missing();
+      if (lockedInstances != null) lockedInstances.put(snId, instance);
+    }
     for (String skuId : stockIds)
       if (propSkuStockMapper.selectPropSkuStockListBySkuId(skuId, true).size() != 1)
         throw missing();

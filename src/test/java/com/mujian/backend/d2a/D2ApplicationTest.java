@@ -129,6 +129,11 @@ class D2ApplicationTest {
   }
 
   public static class MemoryStore implements PrivateMaterialStore {
+    public ImageContent readPropDisplay(String sourceKey) {
+      return new ImageContent("image/jpeg", com.mujian.backend.infrastructure.storage.PropDisplayImage.jpeg(
+          com.mujian.backend.infrastructure.storage.PropDisplayImage.decode(readImage(sourceKey).bytes()), 1600));
+    }
+    public void publishPropDisplay(String sourceKey) { head(sourceKey); }
     final Map<String, Stored> objects = new ConcurrentHashMap<>();
     final Map<String, byte[]> payloads = new ConcurrentHashMap<>();
     java.util.function.BiFunction<String, Instant, String> visualSigner;

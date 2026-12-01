@@ -24,5 +24,5 @@ public interface PropSkuStyleMapper {
   int deletePropSkuStylesBySkuId(@Param("skuId") String skuId);
 
   /** 按原顺序读取道具风格关联。 */
-  List<PropSkuStyleDO> selectPropSkuStyleListBySkuId(@Param("sku") String sku);
+  List<String> selectStyleCodesBySkuId(@Param("sku") String sku);
 }
