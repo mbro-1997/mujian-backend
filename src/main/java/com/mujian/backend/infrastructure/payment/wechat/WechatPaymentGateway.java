@@ -22,6 +22,7 @@ import tools.jackson.databind.node.*;
 
 /** 官方平台收付通协议；资金写入不自动重试，错误不解释为未受理。 */
 @Component
+@org.springframework.context.annotation.Profile("!test")
 public class WechatPaymentGateway implements PaymentGateway, MerchantGateway, ProfitSharingGateway {
   record Reply(int status, JsonNode body) {}
 

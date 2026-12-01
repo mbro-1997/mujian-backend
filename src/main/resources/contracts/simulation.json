@@ -1,0 +1,197 @@
+{
+  "/api/public/simulation/mode": {
+    "get": {
+      "operationId": "simModeGet"
+    }
+  },
+  "/api/public/simulation/accounts": {
+    "get": {
+      "operationId": "simAccountsGet"
+    },
+    "post": {
+      "operationId": "simAccountsPost",
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "requestId": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f-]{36}$"
+                },
+                "acceptedRules": {
+                  "type": "array",
+                  "minItems": 5,
+                  "maxItems": 5,
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "documentId": {
+                        "type": "string",
+                        "maxLength": 128
+                      },
+                      "version": {
+                        "type": "string",
+                        "maxLength": 128
+                      }
+                    },
+                    "required": [
+                      "documentId",
+                      "version"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "requestId",
+                "acceptedRules"
+              ],
+              "additionalProperties": false
+            }
+          }
+        }
+      }
+    }
+  },
+  "/api/public/simulation/switch": {
+    "post": {
+      "operationId": "simSwitchPost",
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "account": {
+                  "type": "string",
+                  "maxLength": 128
+                }
+              },
+              "required": [
+                "account"
+              ],
+              "additionalProperties": false
+            }
+          }
+        }
+      }
+    }
+  },
+  "/api/admin/simulation/applications": {
+    "get": {
+      "operationId": "simApplicationsGet",
+      "parameters": [
+        {
+          "name": "search",
+          "in": "query",
+          "schema": {
+            "type": "string",
+            "maxLength": 128
+          }
+        }
+      ]
+    }
+  },
+  "/api/admin/simulation/decision": {
+    "post": {
+      "operationId": "simDecisionPost",
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "action": {
+                  "type": "string",
+                  "enum": [
+                    "approve",
+                    "reject",
+                    "verify",
+                    "sharing"
+                  ]
+                },
+                "reason": {
+                  "type": "string",
+                  "maxLength": 255
+                }
+              },
+              "required": [
+                "id",
+                "action",
+                "reason"
+              ],
+              "additionalProperties": false
+            }
+          }
+        }
+      }
+    }
+  },
+  "/api/me/simulation/merchant-action": {
+    "post": {
+      "operationId": "simMerchantActionPost",
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "maxLength": 128
+                },
+                "action": {
+                  "type": "string",
+                  "enum": [
+                    "verify",
+                    "sign"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "action"
+              ],
+              "additionalProperties": false
+            }
+          }
+        }
+      }
+    }
+  },
+  "/api/me/simulation/confirm": {
+    "post": {
+      "operationId": "simConfirmPost",
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "prepayId": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{32}$"
+                }
+              },
+              "required": [
+                "prepayId"
+              ],
+              "additionalProperties": false
+            }
+          }
+        }
+      }
+    }
+  }
+}

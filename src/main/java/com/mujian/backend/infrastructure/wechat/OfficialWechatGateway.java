@@ -130,7 +130,7 @@ public class OfficialWechatGateway implements WechatGateway {
     if (appId.isBlank()
         || secret.isBlank()
         || !scene.matches("[0-9a-f]{32}")
-        || !page.equals("pages/props/scan/index")
+        || !(page.equals("pages/props/scan/index") || page.equals("pages/custom/factory"))
         || !Set.of("release", "trial", "develop").contains(environment))
       throw unavailable(BusinessFailureReason.QR_GENERATION_UNAVAILABLE.name());
     try {
@@ -150,7 +150,7 @@ public class OfficialWechatGateway implements WechatGateway {
                               "env_version",
                               environment,
                               "check_path",
-                              qrCheckPath,
+                              (page.equals("pages/custom/factory") && environment.equals("release")) || qrCheckPath,
                               "width",
                               430))))
               .build();

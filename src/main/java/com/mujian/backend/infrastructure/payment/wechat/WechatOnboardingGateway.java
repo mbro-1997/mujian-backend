@@ -18,7 +18,8 @@ import tools.jackson.databind.node.ObjectNode;
 
 /** 境内企业进件；图片和明文只在内存中中转，渠道编号不由客户端指定。 */
 @Component
-public class WechatOnboardingGateway {
+@org.springframework.context.annotation.Profile("!test")
+public class WechatOnboardingGateway implements OnboardingChannel {
   private final WechatPaymentGateway wechatPaymentGateway;
   private final WechatPaymentCrypto wechatPaymentCrypto;
   private final ObjectMapper objectMapper;
@@ -34,17 +35,7 @@ public class WechatOnboardingGateway {
 
   /** 微信 multipart 以 meta JSON 参与商户签名，不签 multipart 边界。 */
   public String upload(byte[] bytes) {
-    boolean jpeg =
-        bytes.length >= 3
-            && bytes[0] == (byte) 255
-            && bytes[1] == (byte) 216
-            && bytes[2] == (byte) 255;
-    boolean png =
-        bytes.length >= 8
-            && Arrays.equals(
-                bytes, 0, 8, new byte[] {(byte) 137, 80, 78, 71, 13, 10, 26, 10}, 0, 8);
-    if ((!jpeg && !png) || bytes.length > 2 * 1024 * 1024) throw ApiFailure.invalid();
-    String file = jpeg ? "document.jpg" : "document.png", boundary = "mj" + Ids.next();
+    String file = OnboardingChannel.imageFile(bytes), boundary = "mj" + Ids.next();
     String digest;
     try {
       digest = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
@@ -66,7 +57,7 @@ public class WechatOnboardingGateway {
             + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\""
             + file
             + "\"\r\nContent-Type: "
-            + (jpeg ? "image/jpeg" : "image/png")
+            + ("document.jpg".equals(file) ? "image/jpeg" : "image/png")
             + "\r\n\r\n";
     WechatPaymentGateway.Reply reply =
         wechatPaymentGateway.signedExchange(
@@ -90,6 +81,7 @@ public class WechatOnboardingGateway {
       String credit,
       String license,
       String shop,
+      String storeMedia,
       Bank bank,
       Option branch,
       Map<String, String> media,
@@ -135,7 +127,7 @@ public class WechatOnboardingGateway {
             .put("account_name", wechatPaymentCrypto.encryptField(serial, input.companyName()))
             .put("account_number", wechatPaymentCrypto.encryptField(serial, input.accountNumber()));
     if (branch != null) account.put("bank_branch_id", branch.code());
-    root.putObject("sales_scene_info").put("store_name", shop).put("store_url", input.storeUrl());
+    root.putObject("sales_scene_info").put("store_name", shop).put("store_qr_code", storeMedia);
     return root;
   }
 

@@ -57,6 +57,12 @@ async function main() {
     }
     const pair = { origin: info.origin, secret: fs.readFileSync(keyFile,'utf8').trim() };
     await mini.evaluate(pair => { wx.setStorageSync('mj.localDebugPair', pair); }, pair);
+    if (role === "pair-simulation") {
+      const enabled = await mini.evaluate(() => require('services/simulation.js').enabled());
+      if (!enabled) throw Error("原工程尚未连接测试环境，请重新编译后重试。");
+      console.log("微信开发者工具已配对当前测试环境");
+      return;
+    }
     const expectedRole = role.endsWith("2") ? role.slice(0,-1) : role;
     const user = await mini.evaluate((role, slot) => require('services/local-debug-accounts.js').switchAccount(role, { slot }), expectedRole, role.endsWith('2') ? 2 : 1);
     for (let n = 0; n < 35; n++) {

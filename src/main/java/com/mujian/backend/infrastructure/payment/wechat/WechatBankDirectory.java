@@ -13,7 +13,8 @@ import tools.jackson.databind.JsonNode;
 
 /** 微信银行组件；只在有效签名的完整分页回执到齐后缓存目录。 */
 @Component
-public class WechatBankDirectory {
+@org.springframework.context.annotation.Profile("!test")
+public class WechatBankDirectory implements BankDirectory {
   private static final String ROOT = "/v3/capital/capitallhh/";
 
   private record Cached(Instant expires, List<JsonNode> rows) {}

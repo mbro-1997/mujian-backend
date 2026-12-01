@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "幕间 D3-B 报价支付成单与接单退款",
-    "version": "2026-12-01.1"
+    "version": "2026-12-01.2"
   },
   "servers": [
     {
@@ -15835,6 +15835,11 @@
             "http": 503,
             "code": "SERVICE_UNAVAILABLE",
             "reasonCode": "OBJECT_STORAGE_UNAVAILABLE"
+          },
+          {
+            "http": 503,
+            "code": "SERVICE_UNAVAILABLE",
+            "reasonCode": "QR_GENERATION_UNAVAILABLE"
           }
         ],
         "responses": {
@@ -16051,6 +16056,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/Error_OBJECT_STORAGE_UNAVAILABLE"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_QR_GENERATION_UNAVAILABLE"
                     }
                   ]
                 }
@@ -16351,6 +16359,261 @@
           }
         },
         "description": "实时读取本厂原申请、各项驳回原因和微信返回的扫码或汇款指引；页面先 POST sync 更新账户状态。"
+      }
+    },
+    "/api/me/factory-wechat-account/store-code": {
+      "post": {
+        "operationId": "getOrCreateFactoryStoreCode",
+        "summary": "取本厂正式店铺推广码",
+        "security": [
+          {
+            "MiniBearer": []
+          }
+        ],
+        "parameters": [],
+        "x-role": "supplier",
+        "x-permission": null,
+        "x-source": "04",
+        "x-pages": [
+          "factory-wechat-onboarding",
+          "factory-wechat-status",
+          "factory-finance-entry"
+        ],
+        "x-idempotent-write": false,
+        "x-errors": [
+          {
+            "http": 500,
+            "code": "DATA_INTEGRITY_ERROR",
+            "reasonCode": "ACCOUNT_CONTEXT_INCONSISTENT"
+          },
+          {
+            "http": 403,
+            "code": "FORBIDDEN",
+            "reasonCode": "CLIENT_TYPE_MISMATCH"
+          },
+          {
+            "http": 503,
+            "code": "SERVICE_UNAVAILABLE",
+            "reasonCode": "DATABASE_UNAVAILABLE"
+          },
+          {
+            "http": 401,
+            "code": "UNAUTHORIZED",
+            "reasonCode": "LOGIN_REQUIRED"
+          },
+          {
+            "http": 405,
+            "code": "METHOD_NOT_ALLOWED",
+            "reasonCode": "METHOD_NOT_ALLOWED"
+          },
+          {
+            "http": 400,
+            "code": "INVALID_ARGUMENT",
+            "reasonCode": "REQUEST_INVALID"
+          },
+          {
+            "http": 404,
+            "code": "NOT_FOUND",
+            "reasonCode": "RESOURCE_NOT_FOUND"
+          },
+          {
+            "http": 503,
+            "code": "SERVICE_UNAVAILABLE",
+            "reasonCode": "SESSION_STORE_UNAVAILABLE"
+          },
+          {
+            "http": 403,
+            "code": "FORBIDDEN",
+            "reasonCode": "SUPPLIER_ROLE_REQUIRED"
+          },
+          {
+            "http": 429,
+            "code": "RATE_LIMITED",
+            "reasonCode": "TOO_MANY_REQUESTS"
+          },
+          {
+            "http": 500,
+            "code": "DATA_INTEGRITY_ERROR",
+            "reasonCode": "TRADE_DATA_INCONSISTENT"
+          },
+          {
+            "http": 500,
+            "code": "INTERNAL_ERROR",
+            "reasonCode": "UNEXPECTED_ERROR"
+          },
+          {
+            "http": 503,
+            "code": "SERVICE_UNAVAILABLE",
+            "reasonCode": "OBJECT_STORAGE_UNAVAILABLE"
+          },
+          {
+            "http": 503,
+            "code": "SERVICE_UNAVAILABLE",
+            "reasonCode": "QR_GENERATION_UNAVAILABLE"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功；处理中状态不代表资金已完成",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reply_FactoryStoreCode"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_REQUEST_INVALID"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_LOGIN_REQUIRED"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_CLIENT_TYPE_MISMATCH"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_SUPPLIER_ROLE_REQUIRED"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_RESOURCE_NOT_FOUND"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_METHOD_NOT_ALLOWED"
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "Allow": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_TOO_MANY_REQUESTS"
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]*$"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_ACCOUNT_CONTEXT_INCONSISTENT"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_TRADE_DATA_INCONSISTENT"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_UNEXPECTED_ERROR"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_DATABASE_UNAVAILABLE"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_SESSION_STORE_UNAVAILABLE"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_OBJECT_STORAGE_UNAVAILABLE"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_QR_GENERATION_UNAVAILABLE"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "description": "按工厂串行生成并复用，返回短期签名图片地址。"
       }
     }
   },
@@ -22652,11 +22915,6 @@
               }
             ]
           },
-          "storeUrl": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 1024
-          },
           "shortName": {
             "type": "string",
             "minLength": 1,
@@ -22748,7 +23006,6 @@
           "profileVersion",
           "companyName",
           "registeredAddress",
-          "storeUrl",
           "shortName",
           "legalSoleOwner",
           "legal",
@@ -23246,6 +23503,81 @@
           },
           "reasonCode": {
             "const": "OBJECT_STORAGE_UNAVAILABLE"
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "data": {
+            "type": "null"
+          },
+          "traceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "code",
+          "reasonCode",
+          "message",
+          "data",
+          "traceId"
+        ]
+      },
+      "Reply_FactoryStoreCode": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "const": "OK"
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "factoryId": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{32}$"
+              },
+              "imageUrl": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "factoryId",
+              "imageUrl"
+            ]
+          },
+          "traceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "data",
+          "traceId"
+        ]
+      },
+      "Error_QR_GENERATION_UNAVAILABLE": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "const": "SERVICE_UNAVAILABLE"
+          },
+          "reasonCode": {
+            "const": "QR_GENERATION_UNAVAILABLE"
           },
           "message": {
             "type": "string",

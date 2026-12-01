@@ -53,7 +53,6 @@ class WechatOnboardingGatewayTest extends SignedWechatHttpFixture {
             "样例公司",
             "示例地址",
             null,
-            "https://example.invalid/shop",
             "道具",
             true,
             legal,
@@ -71,6 +70,7 @@ class WechatOnboardingGatewayTest extends SignedWechatHttpFixture {
             "913000000000000001",
             "l",
             "店铺",
+            "store-media",
             new Bank("1001", "XX商业银行", "其他银行", true),
             new Option("123", "支行"),
             Map.of("a", "legal1", "b", "legal2", "c", "agent1", "d", "agent2"),
@@ -81,6 +81,8 @@ class WechatOnboardingGatewayTest extends SignedWechatHttpFixture {
     assertFalse(lastBody.get().contains(agent.number()));
     assertFalse(lastBody.get().contains(legal.number()));
     tools.jackson.databind.JsonNode body = json.readTree(lastBody.get());
+    assertEquals("store-media", body.at("/sales_scene_info/store_qr_code").asString());
+    assertFalse(body.path("sales_scene_info").has("store_url"));
     assertEquals("其他银行", body.at("/account_info/account_bank").asString());
     assertEquals("agent1", body.at("/contact_info/contact_id_doc_copy").asString());
     assertEquals("66", body.at("/contact_info/contact_type").asString());

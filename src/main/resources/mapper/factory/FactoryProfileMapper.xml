@@ -39,4 +39,13 @@
     <if test="factoryPageQueryDTO.status != null"> AND s.factory_status=#{factoryPageQueryDTO.status}</if>
     <if test="factoryPageQueryDTO.keyword != null"> AND LOCATE(#{factoryPageQueryDTO.keyword},s.factory_name)&gt;0</if>
   </sql>
+  <select id="selectStoreCodeForUpdate" resultType="com.mujian.backend.factory.mapper.FactoryProfileMapper$StoreCode">
+    SELECT f.id, f.store_qr_image_storage_key storage_key
+    FROM factory_profile f JOIN sys_user u ON u.id=f.owner_user_id
+    WHERE f.id=#{id} AND f.factory_status='active' AND u.user_status='active' FOR UPDATE OF f
+  </select>
+  <update id="updateStoreCode">
+    UPDATE factory_profile SET store_qr_image_storage_key=#{key}
+    WHERE id=#{id}
+  </update>
 </mapper>

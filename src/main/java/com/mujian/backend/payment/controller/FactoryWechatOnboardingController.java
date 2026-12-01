@@ -26,6 +26,11 @@ public class FactoryWechatOnboardingController extends BaseController {
     this.factoryWechatOnboarding = factoryWechatOnboarding;
   }
 
+  @PostMapping("/store-code")
+  public ApiResponse<StoreCodeView> promotion(HttpServletRequest request) {
+    return success(request, factoryWechatOnboarding.promotion(tradingHttp.actor(request)));
+  }
+
   /** 获取本人开户表单的可复用资料。 */
   @GetMapping("/form")
   public ApiResponse<Form> form(HttpServletRequest request) {

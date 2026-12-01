@@ -17,7 +17,7 @@ import com.mujian.backend.payment.mapper.MerchantMapper;
 import com.mujian.backend.payment.projection.MerchantSourceProjection;
 import com.mujian.backend.payment.vo.MerchantAccountVO;
 import com.mujian.backend.payment.vo.MerchantOnboardingVO.*;
-import java.net.URI;
+import com.mujian.backend.factory.service.FactoryStoreCode;
 import java.nio.charset.StandardCharsets;
 import java.time.*;
 import java.util.*;
@@ -34,11 +34,12 @@ public class FactoryWechatOnboarding {
   private final MerchantMapper merchantMapper;
   private final TradingOperations tradingOperations;
   private final MerchantApplicationTransaction merchantApplicationTransaction;
-  private final WechatOnboardingGateway wechatOnboardingGateway;
-  private final WechatBankDirectory wechatBankDirectory;
+  private final OnboardingChannel wechatOnboardingGateway;
+  private final BankDirectory wechatBankDirectory;
   private final PrivateMaterialStore privateMaterialStore;
   private final StringRedisTemplate stringRedisTemplate;
   private final String prefix;
+  private final FactoryStoreCode storeCode;
   private final Clock clock;
 
   public FactoryWechatOnboarding(
@@ -47,12 +48,13 @@ public class FactoryWechatOnboarding {
       MerchantMapper merchantMapper,
       TradingOperations tradingOperations,
       MerchantApplicationTransaction merchantApplicationTransaction,
-      WechatOnboardingGateway wechatOnboardingGateway,
-      WechatBankDirectory wechatBankDirectory,
+      OnboardingChannel wechatOnboardingGateway,
+      BankDirectory wechatBankDirectory,
       PrivateMaterialStore privateMaterialStore,
       StringRedisTemplate stringRedisTemplate,
       @Value("${mj.environment:production}") String environment,
-      Clock clock) {
+      FactoryStoreCode storeCode, Clock clock) {
+    this.storeCode = storeCode;
     this.merchantReader = merchantReader;
     this.factoryProfileMapper = factoryProfileMapper;
     this.merchantMapper = merchantMapper;
@@ -77,6 +79,12 @@ public class FactoryWechatOnboarding {
         Long.parseLong(p.getProfileVersion()),
         p.getBusinessLicenseUrl() != null,
         wechatOnboardingGateway.configured());
+  }
+
+  public StoreCodeView promotion(String actor) {
+    String factory = merchantReader.factory(actor);
+    String key = storeCode.getOrCreate(factory);
+    return new StoreCodeView(factory, privateMaterialStore.sign(key, clock.instant().plusSeconds(300)));
   }
 
   /** 工厂进入填表页时读取微信对公银行目录。 */
@@ -135,15 +143,6 @@ public class FactoryWechatOnboarding {
         || input.shortName().getBytes(StandardCharsets.UTF_8).length > 64
         || !input.accountNumber().matches("[0-9]{4,128}")
         || !input.phone().matches("1[3-9][0-9]{9}")) throw ApiFailure.invalid();
-    URI shop;
-    try {
-      shop = URI.create(input.storeUrl());
-    } catch (IllegalArgumentException e) {
-      throw ApiFailure.invalid();
-    }
-    if (!Set.of("https", "http").contains(Objects.toString(shop.getScheme(), ""))
-        || shop.getHost() == null
-        || shop.getUserInfo() != null) throw ApiFailure.invalid();
     Map<String, String> media = new HashMap<>();
     document(factory, "legal", input.legal(), media);
     if ("agent".equals(input.signerRole())) document(factory, "agent", input.agent(), media);
@@ -177,13 +176,15 @@ public class FactoryWechatOnboarding {
             ? wechatOnboardingGateway.upload(
                 privateMaterialStore.readImage(p.getBusinessLicenseUrl()).bytes())
             : reference(factory, "license", input.licenseReference());
+    String storeImage = storeCode.getOrCreate(factory);
+    String storeMedia = wechatOnboardingGateway.upload(privateMaterialStore.readImage(storeImage).bytes());
     ObjectNode encrypted =
         wechatOnboardingGateway.application(
             input,
             p.getUnifiedSocialCreditCode(),
             license,
             p.getFactoryName(),
-            bank,
+            storeMedia, bank,
             branch,
             media,
             serial);

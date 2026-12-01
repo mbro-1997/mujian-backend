@@ -7,7 +7,6 @@ public record MerchantOnboardingDTO(
     String companyName,
     String registeredAddress,
     String licenseReference,
-    String storeUrl,
     String shortName,
     boolean legalSoleOwner,
     Person legal,

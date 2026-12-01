@@ -1,0 +1,14 @@
+spring:
+  config:
+    import: file:./.local/simulation/runtime.properties
+  session:
+    data:
+      redis:
+        namespace: mujian:mobile-test:session
+mj:
+  environment: mobile-test
+  reward:
+    recovery-enabled: false
+  planning:
+    pdf:
+      directory: ./.local/simulation/pdf

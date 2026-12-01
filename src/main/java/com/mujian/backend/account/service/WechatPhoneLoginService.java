@@ -61,15 +61,28 @@ public class WechatPhoneLoginService {
   public com.mujian.backend.account.vo.WechatLoginVO login(
       String loginCode, String phoneCode, List<RuleAcceptanceService.AcceptedRule> accepted) {
     Identity identity = wechatGateway.exchange(loginCode, phoneCode);
+    return issue(loginIdentity(identity, accepted));
+  }
+
+  @org.springframework.transaction.annotation.Transactional(propagation=org.springframework.transaction.annotation.Propagation.MANDATORY)
+  public String registerFresh(Identity identity, List<RuleAcceptanceService.AcceptedRule> accepted) {
+    return match(identity, accepted, true).user();
+  }
+
+  private Result loginIdentity(Identity identity, List<RuleAcceptanceService.AcceptedRule> accepted) {
     Result result = null;
     for (int attempt = 0; attempt < 3; attempt++) {
       try {
-        result = transactionTemplate.execute(s -> match(identity, accepted));
+        result = transactionTemplate.execute(s -> match(identity, accepted, false));
         break;
       } catch (DuplicateKeyException | CannotAcquireLockException dataAccessException) {
         if (attempt == 2) throw dataAccessException;
       }
     }
+    return result;
+  }
+
+  private com.mujian.backend.account.vo.WechatLoginVO issue(Result result) {
     ContextResponse contextResponse = accountContextService.context(result.user());
     Handle handle = sessionService.create(result.user(), "miniapp");
     return new com.mujian.backend.account.vo.WechatLoginVO(
@@ -80,7 +93,7 @@ public class WechatPhoneLoginService {
 
   /** 按稳定锁序匹配微信和手机号身份并登记规则接受。 */
   private Result match(
-      WechatGateway.Identity identity, List<RuleAcceptanceService.AcceptedRule> accepted) {
+      WechatGateway.Identity identity, List<RuleAcceptanceService.AcceptedRule> accepted, boolean fresh) {
     LoginIdentity loginIdentity =
         loginMapper.selectWechatIdentityByAppAndOpenId(identity.appId(), identity.openid());
     LoginIdentity loginIdentityPhone = loginMapper.selectPhoneIdentityByPhone(identity.phone());
@@ -97,6 +110,7 @@ public class WechatPhoneLoginService {
     if ((loginIdentity != null && !locks.contains(loginIdentity.userId()))
         || (loginIdentityPhone != null && !locks.contains(loginIdentityPhone.userId())))
       throw new CannotAcquireLockException("identity mapping changed");
+    if (fresh && (loginIdentity != null || loginIdentityPhone != null)) throw conflict(CODE_LOGIN_IDENTITY_CONFLICT);
     if (loginIdentity != null && !CODE_VERIFIED.equals(loginIdentity.verifiedStatus()))
       throw ApiFailure.denied(CODE_ACCOUNT_ACTION_RESTRICTED);
     if (loginIdentity != null

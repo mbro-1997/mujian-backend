@@ -20,7 +20,10 @@ public final class IdentityFilter extends OncePerRequestFilter {
   private final SessionService sessionService;
   private final AdminAccessService adminAccessService;
 
-  public IdentityFilter(SessionService s, AdminAccessService a) {
+  private final boolean simulation;
+  public IdentityFilter(SessionService s, AdminAccessService a) { this(s,a,false); }
+  public IdentityFilter(SessionService s, AdminAccessService a, boolean simulation) {
+    this.simulation=simulation;
     sessionService = s;
     adminAccessService = a;
   }
@@ -47,7 +50,8 @@ public final class IdentityFilter extends OncePerRequestFilter {
     boolean publicShare =
         "GET".equals(r.getMethod()) && path.matches("/api/public/scheme-shares/[^/]+");
     boolean publicPath =
-        publicShare
+        (simulation && path.startsWith("/api/public/simulation/")) || publicShare
+            || ("GET".equals(r.getMethod()) && path.matches("/api/public/factories/[0-9a-f]{32}"))
             || (path.equals("/api/public/props")
                 || path.equals("/api/public/props/options")
                 || path.matches("/api/public/props/[0-9a-f]{32}")

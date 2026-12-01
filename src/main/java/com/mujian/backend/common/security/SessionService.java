@@ -37,8 +37,8 @@ public class SessionService {
     if (namespace.isBlank() || namespace.chars().anyMatch(Character::isWhitespace))
       throw new IllegalArgumentException("CONFIG_ERROR: invalid session namespace");
     prefix = namespace + ":";
-    dev = "development".equals(env) || "test".equals(env);
-    if (!Set.of("development", "test", "production").contains(env))
+    dev = "development".equals(env) || "test".equals(env) || "mobile-test".equals(env);
+    if (!Set.of("development", "test", "production", "mobile-test").contains(env))
       throw new IllegalArgumentException("未知运行环境");
   }
 

@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "幕间 D6 定制业务接口",
-    "version": "2026-11-24.1",
+    "version": "2026-12-01.2",
     "description": "D6 正式交接。55 个定制操作及 8 个受影响的既有跨域操作，含 3 个定制支付操作的错误扩展。资金边界、权限和验收见 C-03、C-01。 2026-11-24 起，新提交的工厂配送交付版本以首次成功提交的服务端受理时刻加48小时保存验收截止，实际送达时间保留为履约事实。历史截止不重算。"
   },
   "paths": {
@@ -11538,6 +11538,140 @@
             }
           }
         }
+      }
+    },
+    "/api/public/factories/{id}": {
+      "get": {
+        "operationId": "getPublicFactoryStore",
+        "security": [],
+        "x-role": "public",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "按统一响应读取",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reply_FactoryChoice"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "按统一响应读取",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_REQUEST_INVALID"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "按统一响应读取",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_LOGIN_REQUIRED"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "按统一响应读取",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_CLIENT_TYPE_MISMATCH"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_DEMANDER_ROLE_REQUIRED"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "按统一响应读取",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_RESOURCE_NOT_FOUND"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "按统一响应读取",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_TOO_MANY_REQUESTS"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "按统一响应读取",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_UNEXPECTED_ERROR"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "按统一响应读取",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_DATABASE_UNAVAILABLE"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_SESSION_STORE_UNAVAILABLE"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "summary": "公开工厂主页"
       }
     }
   },

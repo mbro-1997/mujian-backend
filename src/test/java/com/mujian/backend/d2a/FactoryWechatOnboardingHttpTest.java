@@ -63,6 +63,27 @@ class FactoryWechatOnboardingHttpTest {
       f.start(0, "--mj.prop.qr-worker-enabled=false", "--mj.trading.recovery-enabled=false");
       D2ApplicationTest.User owner = fixture.supplier();
       D2ApplicationTest.User other = fixture.supplier();
+      String factory = f.db.queryForObject("SELECT id FROM factory_profile WHERE owner_user_id=?", String.class, owner.id());
+      var codes = mock(com.mujian.backend.infrastructure.wechat.WechatGateway.class);
+      when(codes.exchange(anyString(), anyString())).thenAnswer(inv -> f.wx.identities.get(inv.getArgument(0)));
+      byte[] png = D2ApplicationTest.png();
+      when(codes.miniCode(factory, "pages/custom/factory", "release")).thenReturn(png);
+      f.wx.delegate = codes;
+      f.call("GET", "/api/public/factories/" + factory, null, null, null, 200);
+      f.call("POST", ROOT + "/store-code", null, null, null, 401);
+      f.store.failPut = true;
+      f.call("POST", ROOT + "/store-code", null, owner, null, 503);
+      assertNull(f.db.queryForObject("SELECT store_qr_image_storage_key FROM factory_profile WHERE id=?", String.class, factory));
+      f.store.failPut = false;
+      var pool = java.util.concurrent.Executors.newFixedThreadPool(2);
+      try {
+        var tasks = pool.invokeAll(java.util.List.<java.util.concurrent.Callable<String>>of(
+          () -> f.call("POST", ROOT + "/store-code", null, owner, null, 200).get("factoryId").asString(),
+          () -> f.call("POST", ROOT + "/store-code", null, owner, null, 200).get("factoryId").asString()));
+        for (var task : tasks) assertEquals(factory, task.get());
+      } finally {pool.shutdownNow();}
+      verify(codes, times(2)).miniCode(factory, "pages/custom/factory", "release"); // one failed upload + one successful generation
+      when(codes.miniCode(anyString(), eq("pages/custom/factory"), eq("release"))).thenReturn(png);
       WechatBankDirectory banks = f.app.getBean(WechatBankDirectory.class);
       WechatOnboardingGateway channel = f.app.getBean(WechatOnboardingGateway.class);
       MerchantGateway status = f.app.getBean(MerchantGateway.class);
@@ -71,7 +92,7 @@ class FactoryWechatOnboardingHttpTest {
       when(channel.configured()).thenReturn(true);
       when(channel.platformSerial()).thenReturn("isolated-key");
       when(channel.application(
-              any(), anyString(), anyString(), anyString(), any(), isNull(), any(), anyString()))
+              any(), anyString(), anyString(), anyString(), anyString(), any(), isNull(), any(), anyString()))
           .thenReturn(f.json.createObjectNode());
       when(channel.submit(anyString(), any(), anyString()))
           .thenThrow(new ApiFailure(503, "SERVICE_UNAVAILABLE", "PAYMENT_CHANNEL_UNAVAILABLE"));
@@ -100,7 +121,6 @@ class FactoryWechatOnboardingHttpTest {
               .put("profileVersion", 1)
               .put("companyName", "道具测试公司")
               .put("registeredAddress", "测试街道二号")
-              .put("storeUrl", "https://example.invalid/shop")
               .put("shortName", "测试道具")
               .put("legalSoleOwner", true)
               .put("signerRole", "legal")
@@ -118,7 +138,7 @@ class FactoryWechatOnboardingHttpTest {
       legal.put("front", upload(owner, "legal-front"));
       String first = postKey();
       f.call("POST", ROOT + "/applications", data, owner, first, 503);
-      String factory = f.call("GET", ROOT, null, owner, null, 200).get("factoryId").asString();
+      assertEquals(factory, f.call("GET", ROOT, null, owner, null, 200).get("factoryId").asString());
       String request =
           f.db.queryForObject(
               "SELECT onboarding_request_no FROM factory_wechat_merchant_account WHERE"

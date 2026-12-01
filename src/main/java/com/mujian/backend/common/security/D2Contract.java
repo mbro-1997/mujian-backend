@@ -79,6 +79,15 @@ public class D2Contract {
     }
   }
 
+  @org.springframework.beans.factory.annotation.Autowired
+  void loadSimulation(org.springframework.core.env.Environment environment) throws java.io.IOException {
+    if (environment.matchesProfiles("test")) {
+      try (var in = getClass().getResourceAsStream("/contracts/simulation.json")) {
+        ((ObjectNode) root.get("paths")).setAll((ObjectNode) json.readTree(in));
+      }
+    }
+  }
+
   public record Route(String template, String method, JsonNode operation) {}
 
   /** 根据路径匹配接口规则。 */

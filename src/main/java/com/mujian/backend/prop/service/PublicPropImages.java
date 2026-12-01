@@ -38,7 +38,8 @@ public class PublicPropImages implements ResponseBodyAdvice<Object> {
         || root.getUserInfo() != null || root.getFragment() != null) {
       throw new IllegalArgumentException("mj.cos.public-base-url 必须使用 HTTPS 公开资源前缀");
     }
-    baseUrl = publicHost.endsWith("/") ? publicHost : publicHost + "/";
+    baseUrl = (publicHost.endsWith("/") ? publicHost : publicHost + "/")
+        + (environment.matchesProfiles("test") ? "mobile-test/" : "");
   }
 
   /** 同一次响应按源文件去重，历史快照直接使用冻结的键。 */

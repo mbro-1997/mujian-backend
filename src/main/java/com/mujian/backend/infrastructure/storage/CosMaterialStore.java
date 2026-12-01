@@ -32,9 +32,17 @@ public class CosMaterialStore implements PrivateMaterialStore {
   public static final String FACTORY_PREFIX = "dev/d2-b/factory/";
   private final Environment env;
   private COSClient client;
+  private final String objectPrefix;
+
+  // Copies of development records can still reference existing private originals.
+  private String readableKey(String key) {
+    if (objectPrefix.isEmpty() || client().doesObjectExist(bucket(), objectPrefix + key)) return objectPrefix + key;
+    return key;
+  }
 
   public CosMaterialStore(Environment e) {
     env = e;
+    objectPrefix = e.matchesProfiles("test") ? "mobile-test/" : "";
   }
 
   /** 取得对象存储客户端。 */
@@ -78,6 +86,7 @@ public class CosMaterialStore implements PrivateMaterialStore {
   /** 验证受保护对象的路径和访问范围。 */
   private void check(String key) {
     if (!key.matches("dev/d2-a/verification/(realname|student)/[0-9a-f]{32}/[0-9a-f]{32}")
+        && !key.matches("factory/store-codes/(develop|release)/[0-9a-f]{32}\\.png")
         && !key.matches(CUSTOM_PREFIX + "[0-9a-f]{32}/[0-9a-f]{32}")
         && !key.matches(ORDER_EVIDENCE_PREFIX + "[0-9a-f]{32}/[0-9a-f]{32}")
         && !key.matches("dev/d2-b/factory/[0-9a-f]{32}/[0-9a-f]{32}")
@@ -94,7 +103,7 @@ public class CosMaterialStore implements PrivateMaterialStore {
       m.setContentLength(bytes.length);
       m.setContentType(type);
       m.setUserMetadata(metadata);
-      PutObjectRequest r = new PutObjectRequest(bucket(), key, new ByteArrayInputStream(bytes), m);
+      PutObjectRequest r = new PutObjectRequest(bucket(), objectPrefix + key, new ByteArrayInputStream(bytes), m);
       r.setCannedAcl(CannedAccessControlList.Private);
       client().putObject(r);
     } catch (Exception e) {
@@ -106,7 +115,7 @@ public class CosMaterialStore implements PrivateMaterialStore {
   public Stored head(String key) {
     check(key);
     try {
-      ObjectMetadata m = client().getObjectMetadata(bucket(), key);
+      ObjectMetadata m = client().getObjectMetadata(bucket(), readableKey(key));
       return new Stored(
           key, m.getUserMetadata(), m.getLastModified().toInstant(), m.getVersionId());
     } catch (Exception e) {
@@ -118,7 +127,7 @@ public class CosMaterialStore implements PrivateMaterialStore {
   public String sign(String key, Instant expires) {
     check(key);
     try {
-      return client().generatePresignedUrl(bucket(), key, Date.from(expires)).toString();
+      return client().generatePresignedUrl(bucket(), readableKey(key), Date.from(expires)).toString();
     } catch (Exception e) {
       throw unavailable(D2Codes.CODE_OBJECT_STORAGE_UNAVAILABLE, e);
     }
@@ -128,14 +137,14 @@ public class CosMaterialStore implements PrivateMaterialStore {
   @Override
   public ImageContent readImage(String key) {
     check(key);
-    return readBoundedImage(key);
+    return readBoundedImage(readableKey(key));
   }
 
   /** 旧内容入口直接复用已经发布的大图。 */
   @Override
   public ImageContent readPropDisplay(String sourceKey) {
     publishPropDisplay(sourceKey);
-    return readBoundedImage(PropDisplayImage.directory(PropDisplayImage.digest(sourceKey)) + "large.jpg");
+    return readBoundedImage(objectPrefix + PropDisplayImage.directory(PropDisplayImage.digest(sourceKey)) + "large.jpg");
   }
 
   /** 两个入口各自校验对象键后，共用传输大小与类型限制。 */
@@ -179,8 +188,8 @@ public class CosMaterialStore implements PrivateMaterialStore {
       if (published.get(digest) != null) return;
       String prefix = PropDisplayImage.directory(digest);
       try {
-        boolean large = client().doesObjectExist(bucket(), prefix + "large.jpg");
-        boolean thumb = client().doesObjectExist(bucket(), prefix + "thumb.jpg");
+        boolean large = client().doesObjectExist(bucket(), objectPrefix + prefix + "large.jpg");
+        boolean thumb = client().doesObjectExist(bucket(), objectPrefix + prefix + "thumb.jpg");
         if (!large || !thumb) {
           java.awt.image.BufferedImage pixels = PropDisplayImage.decode(readImage(sourceKey).bytes());
           if (!large) putDisplay(prefix + "large.jpg", PropDisplayImage.jpeg(pixels, PropDisplayImage.LARGE));
@@ -199,7 +208,7 @@ public class CosMaterialStore implements PrivateMaterialStore {
     metadata.setContentLength(bytes.length);
     metadata.setContentType("image/jpeg");
     metadata.setCacheControl("public, max-age=31536000, immutable");
-    PutObjectRequest request = new PutObjectRequest(bucket(), key, new ByteArrayInputStream(bytes), metadata);
+    PutObjectRequest request = new PutObjectRequest(bucket(), objectPrefix + key, new ByteArrayInputStream(bytes), metadata);
     request.setCannedAcl(CannedAccessControlList.PublicRead);
     client().putObject(request);
   }
@@ -223,7 +232,7 @@ public class CosMaterialStore implements PrivateMaterialStore {
         index = marker.charAt(0) - 'A';
         cursor = marker.substring(2);
       }
-      r.setPrefix(prefixes.get(index));
+      r.setPrefix(objectPrefix + prefixes.get(index));
       r.setMaxKeys(200);
       r.setMarker(cursor);
       ObjectListing p = client().listObjects(r);
@@ -233,7 +242,7 @@ public class CosMaterialStore implements PrivateMaterialStore {
               : index + 1 < prefixes.size() ? String.valueOf((char) ('A' + index + 1)) + ":" : null;
       return new Page(
           p.getObjectSummaries().stream()
-              .map(o -> new Stored(o.getKey(), Map.of(), o.getLastModified().toInstant(), null))
+              .map(o -> new Stored(o.getKey().substring(objectPrefix.length()), Map.of(), o.getLastModified().toInstant(), null))
               .toList(),
           next);
     } catch (Exception e) {
@@ -265,8 +274,8 @@ public class CosMaterialStore implements PrivateMaterialStore {
     check(key);
     if (!deletionPolicyVerified()) throw unavailable(D2Codes.CODE_OBJECT_STORAGE_UNAVAILABLE);
     try {
-      if (versionId == null) client().deleteObject(bucket(), key);
-      else client().deleteVersion(bucket(), key, versionId);
+      if (versionId == null) client().deleteObject(bucket(), objectPrefix + key);
+      else client().deleteVersion(bucket(), objectPrefix + key, versionId);
     } catch (Exception e) {
       throw unavailable(D2Codes.CODE_OBJECT_STORAGE_UNAVAILABLE, e);
     }

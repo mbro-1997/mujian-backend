@@ -12,6 +12,8 @@ public final class MerchantOnboardingVO {
 
   public record Material(String reference) {}
 
+  public record StoreCodeView(String factoryId, String imageUrl) {}
+
   public record Form(
       String factoryName,
       String creditCode,

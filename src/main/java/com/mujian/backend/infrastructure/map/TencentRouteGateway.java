@@ -15,6 +15,7 @@ import tools.jackson.databind.*;
 
 /** 腾讯地图适配；有限超时、一次读取重试与五分钟有向路线缓存。 */
 @Component
+@org.springframework.context.annotation.Profile("!test")
 public class TencentRouteGateway implements RouteGateway {
   private record CachedPoint(Point point, Instant expires) {}
 

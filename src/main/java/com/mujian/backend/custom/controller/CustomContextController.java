@@ -42,6 +42,12 @@ public class CustomContextController extends BaseController {
     return success(r, customContextReader.factory(tradingHttp.actor(r), id));
   }
 
+  /** 仅展示正常工厂对访客公开的名称及主营业务。 */
+  @GetMapping("/api/public/factories/{id}")
+  public ApiResponse<Factory> publicFactory(HttpServletRequest request, @PathVariable String id) {
+    return success(request, customContextReader.publicFactory(id));
+  }
+
   /** 查询指定定制订单的退款记录。 */
   @GetMapping("/api/custom-orders/{id}/refunds")
   public ApiResponse<List<RefundViews.Refund>> refunds(

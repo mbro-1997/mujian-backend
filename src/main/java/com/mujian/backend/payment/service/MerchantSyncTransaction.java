@@ -134,6 +134,9 @@ public class MerchantSyncTransaction {
             ? MerchantAccountStatus.restricted.name()
             : merchantSourceProjectionCurrent.profitSharingStatus();
     if ("FINISH".equals(statusFact.state())
+        && statusFact.sharingReady() != null)
+      sharing = statusFact.sharingReady() ? "active" : "pending";
+    else if ("FINISH".equals(statusFact.state())
         && "unavailable".equals(sharing)
         && merchantAttemptMapper.existsAttemptByFactoryAndNumber(
             merchantSourceProjectionCurrent.factoryId(), statusFact.requestNo()))

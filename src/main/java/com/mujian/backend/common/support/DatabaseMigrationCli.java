@@ -27,6 +27,7 @@ public final class DatabaseMigrationCli {
       r.next();
       if (!r.getString(1).startsWith("8.4.")
           || !("darkmujian".equals(r.getString(2))
+              || ("test".equals(p.getProperty("mj.environment")) && "darkmujian_test".equals(r.getString(2)))
               || r.getString(2).startsWith("darkmujian_d1_test_")))
         throw new IllegalStateException("版本或目标库不符合 D1");
     }

@@ -113,6 +113,10 @@ public class CustomContextReader {
   /** 核对身份后读取指定工厂。 */
   public Factory factory(String actor, String id) {
     tradingAccess.buyer(actor);
+    return publicFactory(id);
+  }
+
+  public Factory publicFactory(String id) {
     CustomContextMapper.Factory factory = customContextMapper.selectCustomContextFactory(id);
     if (factory == null) throw missing();
     return factory;

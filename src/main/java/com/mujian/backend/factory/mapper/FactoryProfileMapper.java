@@ -9,6 +9,12 @@ import org.apache.ibatis.annotations.*;
 @Mapper
 public interface FactoryProfileMapper {
 
+  record StoreCode(String id, String storageKey) {}
+
+  StoreCode selectStoreCodeForUpdate(@Param("id") String id);
+
+  int updateStoreCode(@Param("id") String id, @Param("key") String key);
+
   /** 按账号归属读取评价所需的工厂 ID。 */
   String selectFactoryIdByOwner(@Param("owner") String owner);
 
