@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "幕间 D5 租赁异常、延期与补缴",
-    "version": "2026-11-10.7"
+    "version": "2026-12-04.1"
   },
   "paths": {
     "/api/me/factory-orders/{orderId}/fulfillment": {
@@ -23079,6 +23079,549 @@
           }
         }
       }
+    },
+    "/api/me/rental-order-feed": {
+      "get": {
+        "operationId": "listMyRentalOrderFeed",
+        "summary": "分页读取本人租赁批次和订单",
+        "security": [
+          {
+            "MiniBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647,
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "view",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "pending_payment",
+                "pending_acceptance",
+                "pending_receipt",
+                "renting",
+                "returning",
+                "pending_review",
+                "completed",
+                "closed"
+              ],
+              "default": "all"
+            }
+          },
+          {
+            "name": "keyword",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "\\S"
+            },
+            "description": "按记录编号或该记录中道具的快照名称匹配字面子串，去除输入两端空白。"
+          }
+        ],
+        "x-role": "demander",
+        "x-permission": null,
+        "x-source": "04",
+        "x-pages": [
+          "order-list"
+        ],
+        "x-idempotent-write": false,
+        "x-errors": [
+          {
+            "http": 500,
+            "code": "DATA_INTEGRITY_ERROR",
+            "reasonCode": "ACCOUNT_CONTEXT_INCONSISTENT"
+          },
+          {
+            "http": 403,
+            "code": "FORBIDDEN",
+            "reasonCode": "CLIENT_TYPE_MISMATCH"
+          },
+          {
+            "http": 503,
+            "code": "SERVICE_UNAVAILABLE",
+            "reasonCode": "DATABASE_UNAVAILABLE"
+          },
+          {
+            "http": 403,
+            "code": "FORBIDDEN",
+            "reasonCode": "DEMANDER_ROLE_REQUIRED"
+          },
+          {
+            "http": 401,
+            "code": "UNAUTHORIZED",
+            "reasonCode": "LOGIN_REQUIRED"
+          },
+          {
+            "http": 405,
+            "code": "METHOD_NOT_ALLOWED",
+            "reasonCode": "METHOD_NOT_ALLOWED"
+          },
+          {
+            "http": 400,
+            "code": "INVALID_ARGUMENT",
+            "reasonCode": "REQUEST_INVALID"
+          },
+          {
+            "http": 404,
+            "code": "NOT_FOUND",
+            "reasonCode": "RESOURCE_NOT_FOUND"
+          },
+          {
+            "http": 503,
+            "code": "SERVICE_UNAVAILABLE",
+            "reasonCode": "SESSION_STORE_UNAVAILABLE"
+          },
+          {
+            "http": 429,
+            "code": "RATE_LIMITED",
+            "reasonCode": "TOO_MANY_REQUESTS"
+          },
+          {
+            "http": 500,
+            "code": "DATA_INTEGRITY_ERROR",
+            "reasonCode": "TRADE_DATA_INCONSISTENT"
+          },
+          {
+            "http": 500,
+            "code": "INTERNAL_ERROR",
+            "reasonCode": "UNEXPECTED_ERROR"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reply_RentalOrderFeedPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_REQUEST_INVALID"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_LOGIN_REQUIRED"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_CLIENT_TYPE_MISMATCH"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_DEMANDER_ROLE_REQUIRED"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_RESOURCE_NOT_FOUND"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_METHOD_NOT_ALLOWED"
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "Allow": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_TOO_MANY_REQUESTS"
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]*$"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_ACCOUNT_CONTEXT_INCONSISTENT"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_TRADE_DATA_INCONSISTENT"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_UNEXPECTED_ERROR"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_DATABASE_UNAVAILABLE"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_SESSION_STORE_UNAVAILABLE"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "description": "按当前租赁方归属查询。已生成正式订单的批次不再返回；processing 只出现在全部视图。"
+      }
+    },
+    "/api/me/rental-order-feed/counts": {
+      "get": {
+        "operationId": "countMyRentalOrderFeedStages",
+        "summary": "按分类统计本人租赁批次和订单",
+        "security": [
+          {
+            "MiniBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "keyword",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "\\S"
+            },
+            "description": "按记录编号或该记录中道具的快照名称匹配字面子串，去除输入两端空白。"
+          }
+        ],
+        "x-role": "demander",
+        "x-permission": null,
+        "x-source": "04",
+        "x-pages": [
+          "buyer-profile",
+          "order-list"
+        ],
+        "x-idempotent-write": false,
+        "x-errors": [
+          {
+            "http": 500,
+            "code": "DATA_INTEGRITY_ERROR",
+            "reasonCode": "ACCOUNT_CONTEXT_INCONSISTENT"
+          },
+          {
+            "http": 403,
+            "code": "FORBIDDEN",
+            "reasonCode": "CLIENT_TYPE_MISMATCH"
+          },
+          {
+            "http": 503,
+            "code": "SERVICE_UNAVAILABLE",
+            "reasonCode": "DATABASE_UNAVAILABLE"
+          },
+          {
+            "http": 403,
+            "code": "FORBIDDEN",
+            "reasonCode": "DEMANDER_ROLE_REQUIRED"
+          },
+          {
+            "http": 401,
+            "code": "UNAUTHORIZED",
+            "reasonCode": "LOGIN_REQUIRED"
+          },
+          {
+            "http": 405,
+            "code": "METHOD_NOT_ALLOWED",
+            "reasonCode": "METHOD_NOT_ALLOWED"
+          },
+          {
+            "http": 400,
+            "code": "INVALID_ARGUMENT",
+            "reasonCode": "REQUEST_INVALID"
+          },
+          {
+            "http": 404,
+            "code": "NOT_FOUND",
+            "reasonCode": "RESOURCE_NOT_FOUND"
+          },
+          {
+            "http": 503,
+            "code": "SERVICE_UNAVAILABLE",
+            "reasonCode": "SESSION_STORE_UNAVAILABLE"
+          },
+          {
+            "http": 429,
+            "code": "RATE_LIMITED",
+            "reasonCode": "TOO_MANY_REQUESTS"
+          },
+          {
+            "http": 500,
+            "code": "DATA_INTEGRITY_ERROR",
+            "reasonCode": "TRADE_DATA_INCONSISTENT"
+          },
+          {
+            "http": 500,
+            "code": "INTERNAL_ERROR",
+            "reasonCode": "UNEXPECTED_ERROR"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reply_RentalOrderFeedCounts"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_REQUEST_INVALID"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_LOGIN_REQUIRED"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_CLIENT_TYPE_MISMATCH"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_DEMANDER_ROLE_REQUIRED"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_RESOURCE_NOT_FOUND"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_METHOD_NOT_ALLOWED"
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "Allow": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_TOO_MANY_REQUESTS"
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "required": true,
+                "schema": {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]*$"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_ACCOUNT_CONTEXT_INCONSISTENT"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_TRADE_DATA_INCONSISTENT"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_UNEXPECTED_ERROR"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "失败data=null；错误不证明事务回滚",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Error_DATABASE_UNAVAILABLE"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Error_SESSION_STORE_UNAVAILABLE"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "description": "与列表共享归类条件。all 等于其余九个主分类之和。"
+      }
     }
   },
   "components": {
@@ -32202,6 +32745,280 @@
         "required": [
           "expectedVersion",
           "reason"
+        ]
+      },
+      "RentalOrderFeedStage": {
+        "type": "string",
+        "enum": [
+          "pending_payment",
+          "pending_acceptance",
+          "pending_receipt",
+          "renting",
+          "returning",
+          "pending_review",
+          "completed",
+          "closed",
+          "processing"
+        ]
+      },
+      "RentalOrderFeedRecordType": {
+        "type": "string",
+        "enum": [
+          "checkout_batch",
+          "rental_order"
+        ]
+      },
+      "RentalOrderFeedCounts": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "all": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "pending_payment": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "pending_acceptance": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "pending_receipt": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "renting": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "returning": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "pending_review": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "completed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "closed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "processing": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "all",
+          "pending_payment",
+          "pending_acceptance",
+          "pending_receipt",
+          "renting",
+          "returning",
+          "pending_review",
+          "completed",
+          "closed",
+          "processing"
+        ],
+        "description": "按单一主分类计数，all 包含 processing。"
+      },
+      "RentalOrderFeedPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RentalOrderFeedCard"
+            }
+          },
+          "total": {
+            "$ref": "#/components/schemas/DecimalCount"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "pageSize": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize"
+        ]
+      },
+      "Reply_RentalOrderFeedCounts": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "const": "OK"
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "data": {
+            "$ref": "#/components/schemas/RentalOrderFeedCounts"
+          },
+          "traceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "data",
+          "traceId"
+        ]
+      },
+      "Reply_RentalOrderFeedPage": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "const": "OK"
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "data": {
+            "$ref": "#/components/schemas/RentalOrderFeedPage"
+          },
+          "traceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "data",
+          "traceId"
+        ]
+      },
+      "RentalOrderFeedStageDetail": {
+        "type": "string",
+        "enum": [
+          "pending_payment",
+          "payment_verifying",
+          "payment_unavailable",
+          "awaiting_formation",
+          "refund_processing",
+          "refunded_closed",
+          "expired",
+          "closed",
+          "pending_accept",
+          "pending_outbound",
+          "pending_receipt",
+          "receipt_checking",
+          "renting",
+          "overdue",
+          "return_in_transit",
+          "return_checking",
+          "return_closed",
+          "pending_review",
+          "completed",
+          "manual_rejected",
+          "timeout_rejected",
+          "user_cancelled",
+          "cancelled"
+        ]
+      },
+      "RentalOrderFeedLabel": {
+        "type": "string",
+        "enum": [
+          "refund_in_progress",
+          "refunded",
+          "refund_failed",
+          "overdue",
+          "claim",
+          "arbitration"
+        ]
+      },
+      "RentalOrderFeedAction": {
+        "type": "string",
+        "enum": [
+          "view_detail",
+          "pay",
+          "submit_review"
+        ]
+      },
+      "RentalOrderFeedCard": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "recordType": {
+            "$ref": "#/components/schemas/RentalOrderFeedRecordType"
+          },
+          "id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "recordNo": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "version": {
+            "$ref": "#/components/schemas/Version"
+          },
+          "createdAt": {
+            "$ref": "#/components/schemas/Time"
+          },
+          "amountFen": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "分。批次为应付金额，订单为原实付金额。"
+          },
+          "stage": {
+            "$ref": "#/components/schemas/RentalOrderFeedStage"
+          },
+          "stageDetail": {
+            "$ref": "#/components/schemas/RentalOrderFeedStageDetail"
+          },
+          "labels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RentalOrderFeedLabel"
+            },
+            "uniqueItems": true
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RentalOrderFeedAction"
+            },
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "recordType",
+          "id",
+          "recordNo",
+          "version",
+          "createdAt",
+          "amountFen",
+          "stage",
+          "stageDetail",
+          "labels",
+          "actions"
         ]
       }
     }

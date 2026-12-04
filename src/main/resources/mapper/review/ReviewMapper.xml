@@ -6,13 +6,23 @@
     <choose><when test="type=='custom_order'">custom_order</when><otherwise>rental_order</otherwise></choose>
     WHERE id=#{id} <if test="lock">FOR UPDATE</if>
   </select>
+  <!-- orderRef 由 Mapper 的静态 include 提供，不接受请求中的 SQL 标识符。 -->
+  <sql id="rentalArbitrationOpen">EXISTS(SELECT 1 FROM arbitration_case a
+    WHERE a.rental_order_id=${orderRef} AND a.case_status NOT IN ('closed','cancelled'))</sql>
+  <sql id="activeClaimStatus">cl.claim_status NOT IN ('draft','withdrawn','closed','rejected')</sql>
+  <sql id="rentalClaimOpen">EXISTS(SELECT 1 FROM order_claim cl
+    WHERE cl.rental_order_id=${orderRef} AND <include refid="com.mujian.backend.review.mapper.ReviewMapper.activeClaimStatus"/>)</sql>
+  <sql id="rentalDisputeOpen">
+    <include refid="com.mujian.backend.review.mapper.ReviewMapper.rentalArbitrationOpen"/>
+    OR EXISTS(SELECT 1 FROM order_issue_report i WHERE i.rental_order_id=${orderRef}
+      AND i.issue_status IN ('submitted','processing','waiting_evidence'))
+    OR <include refid="com.mujian.backend.review.mapper.ReviewMapper.rentalClaimOpen"/>
+  </sql>
   <select id="hasOpenDispute" resultType="boolean">
     <choose><when test="type=='custom_order'">
       SELECT EXISTS(SELECT 1 FROM custom_after_sale_request WHERE active_order_guard=#{id})
     </when><otherwise>
-      SELECT EXISTS(SELECT 1 FROM arbitration_case WHERE rental_order_id=#{id} AND case_status NOT IN ('closed','cancelled'))
-        OR EXISTS(SELECT 1 FROM order_issue_report WHERE rental_order_id=#{id} AND issue_status IN ('submitted','processing','waiting_evidence'))
-        OR EXISTS(SELECT 1 FROM order_claim WHERE rental_order_id=#{id} AND claim_status NOT IN ('draft','withdrawn','closed','rejected'))
+      SELECT <include refid="rentalDisputeOpen"><property name="orderRef" value="#{id}"/></include>
     </otherwise></choose>
   </select>
   <sql id="reviewProjection">

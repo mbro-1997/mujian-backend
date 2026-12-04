@@ -1,0 +1,222 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC '-//mybatis.org//DTD Mapper 3.0//EN' 'https://mybatis.org/dtd/mybatis-3-mapper.dtd'>
+<mapper namespace="com.mujian.backend.order.mapper.RentalOrderFeedMapper">
+  <sql id="codes">
+    <bind name="manualRejected" value="@com.mujian.backend.common.enums.RentalOrderFeedDetail@MANUAL_REJECTED.code()"/>
+    <bind name="timeoutRejected" value="@com.mujian.backend.common.enums.RentalOrderFeedDetail@TIMEOUT_REJECTED.code()"/>
+    <bind name="userCancelled" value="@com.mujian.backend.common.enums.RentalOrderFeedDetail@USER_CANCELLED.code()"/>
+    <bind name="cancelled" value="@com.mujian.backend.common.enums.RentalOrderFeedDetail@CANCELLED.code()"/>
+    <bind name="closed" value="@com.mujian.backend.common.enums.RentalOrderFeedDetail@CLOSED.code()"/>
+    <bind name="expired" value="@com.mujian.backend.common.enums.RentalOrderFeedDetail@EXPIRED.code()"/>
+    <bind name="refundedClosed" value="@com.mujian.backend.common.enums.RentalOrderFeedDetail@REFUNDED_CLOSED.code()"/>
+    <bind name="pendingPayment" value="@com.mujian.backend.common.enums.RentalOrderFeedDetail@PENDING_PAYMENT.code()"/>
+    <bind name="refundProcessing" value="@com.mujian.backend.common.enums.RentalOrderFeedDetail@REFUND_PROCESSING.code()"/>
+    <bind name="awaitingFormation" value="@com.mujian.backend.common.enums.RentalOrderFeedDetail@AWAITING_FORMATION.code()"/>
+    <bind name="paymentUnavailable" value="@com.mujian.backend.common.enums.RentalOrderFeedDetail@PAYMENT_UNAVAILABLE.code()"/>
+    <bind name="paymentVerifying" value="@com.mujian.backend.common.enums.RentalOrderFeedDetail@PAYMENT_VERIFYING.code()"/>
+    <bind name="pendingReview" value="@com.mujian.backend.common.enums.RentalOrderFeedDetail@PENDING_REVIEW.code()"/>
+    <bind name="completed" value="@com.mujian.backend.common.enums.RentalOrderFeedDetail@COMPLETED.code()"/>
+    <bind name="pendingAccept" value="@com.mujian.backend.common.enums.RentalOrderFeedDetail@PENDING_ACCEPT.code()"/>
+    <bind name="returnChecking" value="@com.mujian.backend.common.enums.RentalOrderFeedDetail@RETURN_CHECKING.code()"/>
+    <bind name="pendingOutbound" value="@com.mujian.backend.common.enums.RentalOrderFeedDetail@PENDING_OUTBOUND.code()"/>
+    <bind name="pendingReceipt" value="@com.mujian.backend.common.enums.RentalOrderFeedDetail@PENDING_RECEIPT.code()"/>
+    <bind name="receiptChecking" value="@com.mujian.backend.common.enums.RentalOrderFeedDetail@RECEIPT_CHECKING.code()"/>
+    <bind name="renting" value="@com.mujian.backend.common.enums.RentalOrderFeedDetail@RENTING.code()"/>
+    <bind name="overdue" value="@com.mujian.backend.common.enums.RentalOrderFeedDetail@OVERDUE.code()"/>
+    <bind name="returnTransit" value="@com.mujian.backend.common.enums.RentalOrderFeedDetail@RETURN_IN_TRANSIT.code()"/>
+    <bind name="returnClosed" value="@com.mujian.backend.common.enums.RentalOrderFeedDetail@RETURN_CLOSED.code()"/>
+    <bind name="stagePendingPayment" value="@com.mujian.backend.common.enums.RentalOrderFeedStage@PENDING_PAYMENT.code()"/>
+    <bind name="stageAcceptance" value="@com.mujian.backend.common.enums.RentalOrderFeedStage@PENDING_ACCEPTANCE.code()"/>
+    <bind name="stageReceipt" value="@com.mujian.backend.common.enums.RentalOrderFeedStage@PENDING_RECEIPT.code()"/>
+    <bind name="stageRenting" value="@com.mujian.backend.common.enums.RentalOrderFeedStage@RENTING.code()"/>
+    <bind name="stageReturning" value="@com.mujian.backend.common.enums.RentalOrderFeedStage@RETURNING.code()"/>
+    <bind name="stageReview" value="@com.mujian.backend.common.enums.RentalOrderFeedStage@PENDING_REVIEW.code()"/>
+    <bind name="stageCompleted" value="@com.mujian.backend.common.enums.RentalOrderFeedStage@COMPLETED.code()"/>
+    <bind name="stageClosed" value="@com.mujian.backend.common.enums.RentalOrderFeedStage@CLOSED.code()"/>
+    <bind name="stageProcessing" value="@com.mujian.backend.common.enums.RentalOrderFeedStage@PROCESSING.code()"/>
+    <bind name="payPending" value="@com.mujian.backend.common.enums.TradingState@pending.name()"/>
+    <bind name="paying" value="@com.mujian.backend.common.enums.TradingState@paying.name()"/>
+    <bind name="success" value="@com.mujian.backend.common.enums.TradingState@success.name()"/>
+    <bind name="paid" value="@com.mujian.backend.common.enums.TradingState@paid.name()"/>
+    <bind name="accepted" value="@com.mujian.backend.common.enums.TradingState@accepted.name()"/>
+    <bind name="fulfilling" value="@com.mujian.backend.common.enums.TradingState@fulfilling.name()"/>
+    <bind name="refundMode" value="@com.mujian.backend.common.enums.TradingRecoveryMode@refund_batch.name()"/>
+    <bind name="formationMode" value="@com.mujian.backend.common.enums.TradingRecoveryMode@recover_orders.name()"/>
+    <bind name="activeMerchant" value="@com.mujian.backend.common.enums.MerchantAccountStatus@active.name()"/>
+    <bind name="buyerRole" value="@com.mujian.backend.common.enums.FulfillmentRole@buyer.name()"/>
+    <bind name="batchType" value="@com.mujian.backend.common.enums.RentalOrderFeedRecordType@CHECKOUT_BATCH.code()"/>
+    <bind name="orderType" value="@com.mujian.backend.common.enums.RentalOrderFeedRecordType@RENTAL_ORDER.code()"/>
+    <bind name="notStarted" value="@com.mujian.backend.common.enums.FulfillmentStage@not_started.name()"/>
+    <bind name="at" value="query.now"/>
+  </sql>
+
+  <!-- 付款成功的多工厂批次一旦成单，父批次从所有结果及角标排除。 -->
+  <sql id="batchScope">
+    b.buyer_user_id=#{query.buyerId}
+    AND NOT EXISTS(SELECT 1 FROM rental_order formed WHERE formed.checkout_batch_id=b.id)
+    <if test="query.keyword != null">
+      AND (LOCATE(#{query.keyword},b.batch_no)&gt;0 OR EXISTS(
+        SELECT 1 FROM checkout_batch_item_snapshot i WHERE i.checkout_batch_id=b.id
+          AND LOCATE(#{query.keyword},i.prop_name_snapshot)&gt;0))
+    </if>
+  </sql>
+  <sql id="orderScope">
+    o.buyer_user_id=#{query.buyerId}
+    <if test="query.keyword != null">
+      AND (LOCATE(#{query.keyword},o.order_no)&gt;0 OR EXISTS(
+        SELECT 1 FROM rental_order_item i WHERE i.rental_order_id=o.id
+          AND LOCATE(#{query.keyword},i.prop_name_snapshot)&gt;0))
+    </if>
+  </sql>
+  <sql id="closedOrderStates">
+    #{manualRejected},#{timeoutRejected},#{userCancelled},#{cancelled}
+  </sql>
+  <sql id="closedBatchStates">#{closed},#{expired},#{refundedClosed}</sql>
+
+  <!-- 对应 CheckoutPaymentCommands 的商户准入，沿用 checkout_batch_transport_snapshot 的工厂集合。 -->
+  <sql id="batchPayable">
+    #{query.canStartPayment} AND b.batch_status=#{pendingPayment} AND b.guard_released_at IS NULL AND b.recovery_mode IS NULL
+    AND p.close_requested_at IS NULL AND p.payment_status IN (#{payPending},#{paying})
+    AND p.paid_amount_fen=0 AND p.expire_at&gt;#{at} AND p.last_error_code IS NULL
+    AND (p.channel_prepay_id IS NOT NULL OR (p.attempt_count=0 AND
+      TIMESTAMPADD(MICROSECOND,-MICROSECOND(p.expire_at),p.expire_at)&gt;=TIMESTAMPADD(SECOND,60,#{at})))
+    AND NOT EXISTS(SELECT 1 FROM checkout_batch_transport_snapshot f
+      LEFT JOIN factory_wechat_merchant_account m ON m.factory_id=f.factory_id
+      WHERE f.checkout_batch_id=b.id AND (m.id IS NULL OR m.account_status!=#{activeMerchant}
+        OR m.profit_sharing_status!=#{activeMerchant}))
+  </sql>
+  <sql id="batchDetails">
+    SELECT #{batchType} AS record_type, b.id,b.batch_no AS record_no,b.version,b.created_at,
+      b.payable_amount_fen AS amount_fen,NULL AS refund_status,
+      <choose>
+        <when test="query.view.name() == 'CLOSED'">b.batch_status</when>
+        <when test="query.view.name() == 'PENDING_PAYMENT'">#{pendingPayment}</when>
+        <otherwise>CASE
+          WHEN b.batch_status IN (<include refid="closedBatchStates"/>) THEN b.batch_status
+          WHEN b.recovery_mode=#{refundMode} OR b.batch_status=#{refundProcessing} THEN #{refundProcessing}
+          WHEN p.payment_status=#{success} OR b.batch_status=#{paid} OR b.recovery_mode=#{formationMode} THEN #{awaitingFormation}
+          WHEN <include refid="batchPayable"/> THEN #{pendingPayment}
+          WHEN b.batch_status=#{pendingPayment} AND p.payment_status IN (#{payPending},#{paying})
+            AND p.expire_at&gt;#{at} AND p.paid_amount_fen=0 AND p.close_requested_at IS NULL
+            AND b.guard_released_at IS NULL AND p.last_error_code IS NULL
+            AND (p.attempt_count=0 OR p.channel_prepay_id IS NOT NULL) THEN #{paymentUnavailable}
+          ELSE #{paymentVerifying} END</otherwise>
+      </choose> AS stage_detail
+    FROM checkout_batch b
+    <if test="query.view.name() != 'CLOSED'">LEFT JOIN payment_order p ON p.checkout_batch_id=b.id</if>
+    WHERE <include refid="batchScope"/>
+    <choose>
+      <when test="query.view.name() == 'PENDING_PAYMENT'">AND <include refid="batchPayable"/></when>
+      <when test="query.view.name() == 'CLOSED'">AND b.batch_status IN (<include refid="closedBatchStates"/>)</when>
+    </choose>
+  </sql>
+
+  <!-- 隐藏评价仍占本方向的原评价；另一方已经评价不影响本人资格。 -->
+  <sql id="reviewDetail">
+    CASE WHEN #{query.active}
+      AND NOT EXISTS(SELECT 1 FROM order_review rev WHERE rev.business_order_id=o.id
+        AND rev.business_type=#{orderType} AND rev.reviewer_role=#{buyerRole})
+      AND NOT (<include refid="com.mujian.backend.review.mapper.ReviewMapper.rentalDisputeOpen">
+        <property name="orderRef" value="o.id"/>
+      </include>) THEN #{pendingReview} ELSE #{completed} END
+  </sql>
+  <sql id="shippingJoins">
+    LEFT JOIN order_receipt_check r ON r.rental_order_id=o.id
+    LEFT JOIN order_return_shipment s ON s.rental_order_id=o.id
+    LEFT JOIN order_return_check c ON c.rental_order_id=o.id
+  </sql>
+  <sql id="shippingDetail">
+    COALESCE(NULLIF(<include refid="com.mujian.backend.order.mapper.RentalOrderMapper.fulfillmentStage"/>,#{notStarted}),
+      CASE WHEN o.order_status=#{returnChecking} THEN #{returnChecking} ELSE #{pendingReceipt} END)
+  </sql>
+  <sql id="orderDetails">
+    SELECT #{orderType} AS record_type,o.id,o.order_no AS record_no,o.version,o.created_at,
+      o.total_paid_amount_fen AS amount_fen,o.refund_status,
+      <choose>
+        <when test="query.view.name() == 'PENDING_ACCEPTANCE' or query.view.name() == 'CLOSED'">o.order_status</when>
+        <when test="query.view.name() == 'PENDING_REVIEW' or query.view.name() == 'COMPLETED'"><include refid="reviewDetail"/></when>
+        <when test="query.view.name() == 'ALL'">CASE
+          WHEN o.order_status IN (#{pendingAccept},<include refid="closedOrderStates"/>) THEN o.order_status
+          WHEN o.order_status=#{completed} THEN <include refid="reviewDetail"/>
+          ELSE <include refid="shippingDetail"/> END</when>
+        <otherwise><include refid="shippingDetail"/></otherwise>
+      </choose> AS stage_detail
+    FROM rental_order o
+    <if test="query.view.name() == 'ALL' or query.view.name() == 'PENDING_RECEIPT' or query.view.name() == 'RENTING' or query.view.name() == 'RETURNING'">
+      <include refid="shippingJoins"/>
+    </if>
+    WHERE <include refid="orderScope"/>
+    <choose>
+      <when test="query.view.name() == 'PENDING_ACCEPTANCE'">AND o.order_status=#{pendingAccept}</when>
+      <when test="query.view.name() == 'CLOSED'">AND o.order_status IN (<include refid="closedOrderStates"/>)</when>
+      <when test="query.view.name() == 'PENDING_REVIEW' or query.view.name() == 'COMPLETED'">AND o.order_status=#{completed}</when>
+      <when test="query.view.name() != 'ALL'">AND o.order_status IN (#{accepted},#{fulfilling},#{returnChecking})</when>
+    </choose>
+  </sql>
+  <sql id="mixedDetails"><include refid="batchDetails"/> UNION ALL <include refid="orderDetails"/></sql>
+
+  <!-- stage 从唯一 stage_detail 派生；四种进度不挂任何可操作主标签，只在全部展示。 -->
+  <sql id="stageForDetail">
+    CASE
+      WHEN d.stage_detail=#{pendingPayment} THEN #{stagePendingPayment}
+      WHEN d.stage_detail=#{pendingAccept} THEN #{stageAcceptance}
+      WHEN d.stage_detail IN (#{pendingOutbound},#{pendingReceipt},#{receiptChecking}) THEN #{stageReceipt}
+      WHEN d.stage_detail IN (#{renting},#{overdue}) THEN #{stageRenting}
+      WHEN d.stage_detail IN (#{returnTransit},#{returnChecking},#{returnClosed}) THEN #{stageReturning}
+      WHEN d.stage_detail=#{pendingReview} THEN #{stageReview}
+      WHEN d.stage_detail=#{completed} THEN #{stageCompleted}
+      WHEN d.stage_detail IN (<include refid="closedOrderStates"/>,<include refid="closedBatchStates"/>) THEN #{stageClosed}
+      ELSE #{stageProcessing} END
+  </sql>
+  <sql id="classified">SELECT d.record_type,d.id,d.record_no,d.version,d.created_at,d.amount_fen,d.stage_detail,d.refund_status, <include refid="stageForDetail"/> AS stage FROM details d</sql>
+  <sql id="viewFilter"><if test="query.view.name() != 'ALL'">WHERE stage=#{requestedStage}</if></sql>
+  <sql id="pageCards">
+    <bind name="requestedStage" value="query.view.code()"/>
+    <bind name="offset" value="query.page.offset()"/>
+    , classified AS (<include refid="classified"/>), selected AS (
+      SELECT record_type,id,record_no,version,created_at,amount_fen,stage,stage_detail,refund_status
+      FROM classified <include refid="viewFilter"/>
+      ORDER BY created_at DESC,<if test="query.view.name() == 'CLOSED' or query.view.name() == 'ALL'">record_type DESC,</if>id DESC
+      LIMIT #{query.page.pageSize} OFFSET #{offset})
+    SELECT p.record_type,p.id,p.record_no,p.version,p.created_at,p.amount_fen,p.stage,p.stage_detail,p.refund_status,
+    <choose><when test="query.view.name() == 'PENDING_PAYMENT'">FALSE AS open_claim,FALSE AS open_arbitration</when>
+      <otherwise>(p.record_type=#{orderType} AND EXISTS(SELECT 1 FROM order_claim cl
+        WHERE cl.rental_order_id=p.id AND cl.user_response_deadline_at IS NOT NULL
+          AND <include refid="com.mujian.backend.review.mapper.ReviewMapper.activeClaimStatus"/>)) AS open_claim,
+        (p.record_type=#{orderType} AND <include refid="com.mujian.backend.review.mapper.ReviewMapper.rentalArbitrationOpen">
+        <property name="orderRef" value="p.id"/></include>) AS open_arbitration</otherwise>
+    </choose>
+    FROM selected p ORDER BY p.created_at DESC,<if test="query.view.name() == 'CLOSED' or query.view.name() == 'ALL'">p.record_type DESC,</if>p.id DESC
+  </sql>
+  <sql id="countClassified"><bind name="requestedStage" value="query.view.code()"/>
+    , classified AS (<include refid="classified"/>) SELECT COUNT(*) FROM classified <include refid="viewFilter"/>
+  </sql>
+
+  <select id="selectBatchPage" resultType="com.mujian.backend.order.projection.RentalOrderFeedRow">
+    <include refid="codes"/> WITH details AS (<include refid="batchDetails"/>) <include refid="pageCards"/>
+  </select>
+  <select id="countBatchRecords" resultType="long">
+    <include refid="codes"/> WITH details AS (<include refid="batchDetails"/>) <include refid="countClassified"/>
+  </select>
+  <select id="selectOrderPage" resultType="com.mujian.backend.order.projection.RentalOrderFeedRow">
+    <include refid="codes"/> WITH details AS (<include refid="orderDetails"/>) <include refid="pageCards"/>
+  </select>
+  <select id="countOrderRecords" resultType="long">
+    <include refid="codes"/> WITH details AS (<include refid="orderDetails"/>) <include refid="countClassified"/>
+  </select>
+  <select id="selectMixedPage" resultType="com.mujian.backend.order.projection.RentalOrderFeedRow">
+    <include refid="codes"/> WITH details AS (<include refid="mixedDetails"/>) <include refid="pageCards"/>
+  </select>
+  <select id="countMixedRecords" resultType="long">
+    <choose><when test="query.view.name() == 'ALL'">
+      SELECT (SELECT COUNT(*) FROM checkout_batch b WHERE <include refid="batchScope"/>)
+        + (SELECT COUNT(*) FROM rental_order o WHERE <include refid="orderScope"/>)
+    </when><otherwise>
+      <include refid="codes"/> WITH details AS (<include refid="mixedDetails"/>) <include refid="countClassified"/>
+    </otherwise></choose>
+  </select>
+  <select id="selectStageCounts" resultType="com.mujian.backend.order.projection.RentalOrderFeedStageCount">
+    <include refid="codes"/> WITH details AS (<include refid="mixedDetails"/>),
+      classified AS (<include refid="classified"/>) SELECT stage,COUNT(*) AS record_count FROM classified GROUP BY stage
+  </select>
+</mapper>
